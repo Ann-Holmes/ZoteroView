@@ -34,28 +34,29 @@ export function ItemTableRow({ item, columns, onDoubleClick }: ItemTableRowProps
   const isSelected = selectedItemKey === item.key
 
   return (
-    <div
+    <tr
       className={cn(
-        'flex items-center px-3 py-1.5 text-sm border-b border-border cursor-pointer',
-        'hover:bg-accent/50',
+        'cursor-pointer border-b border-border hover:bg-accent/50',
         isSelected && 'bg-accent',
       )}
       onClick={() => setSelectedItemKey(item.key)}
       onDoubleClick={onDoubleClick}
     >
       {columns.map((col) => (
-        <div
+        <td
           key={col.key}
-          className="truncate mr-4"
-          style={{ minWidth: col.key === 'title' ? 200 : 80, flex: col.key === 'title' ? 1 : undefined }}
+          className={cn(
+            'px-3 py-1.5 text-sm align-top',
+            col.key !== 'title' && 'text-muted-foreground whitespace-nowrap',
+          )}
         >
           {col.key === 'title' ? (
             <span className="font-medium">{getCellValue(item, col.key)}</span>
           ) : (
-            <span className="text-muted-foreground">{getCellValue(item, col.key)}</span>
+            getCellValue(item, col.key)
           )}
-        </div>
+        </td>
       ))}
-    </div>
+    </tr>
   )
 }

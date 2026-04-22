@@ -1,4 +1,6 @@
+import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { cn } from '@/lib/utils'
 import { ItemTableRow } from './ItemTableRow'
 import { ColumnPicker } from './ColumnPicker'
 import { useItems } from './use-items'
@@ -42,42 +44,62 @@ export function ItemTable() {
   }
 
   return (
-    <div className="flex flex-col flex-1">
-      {/* Column header row */}
-      <div className="flex items-center px-3 py-1.5 text-xs font-medium text-muted-foreground border-b border-border bg-muted/30">
-        {visibleColumns.map((col) => (
-          <div
-            key={col.key}
-            className="truncate mr-4"
-            style={{ minWidth: col.key === 'title' ? 200 : 80, flex: col.key === 'title' ? 1 : undefined }}
-          >
-            {col.label}
-          </div>
-        ))}
-        <div className="ml-auto">
-          <ColumnPicker columns={columns} onToggle={toggleColumn} />
-        </div>
+    <div className="flex flex-col flex-1 min-h-0">
+      {/* Column header bar */}
+      <div className="flex items-center justify-end px-3 py-1 border-b border-border bg-muted/30 flex-shrink-0">
+        <ColumnPicker columns={columns} onToggle={toggleColumn} />
       </div>
 
-      {/* Items */}
-      <ScrollArea className="flex-1">
-        {isLoading && (
-          <div className="p-4 text-sm text-muted-foreground">Loading items...</div>
-        )}
-        {error && (
-          <div className="p-4 text-sm text-destructive">Failed to load items</div>
-        )}
-        {items && items.length === 0 && (
-          <div className="p-4 text-sm text-muted-foreground">No items</div>
-        )}
-        {items?.map((item) => (
-          <ItemTableRow
-            key={item.key}
-            item={item}
-            columns={visibleColumns}
-            onDoubleClick={() => handleRowDoubleClick(item.key)}
-          />
-        ))}
+      {/* Items table */}
+      <ScrollArea className="flex-1 min-h-0">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              {visibleColumns.map((col) => (
+                <TableHead
+                  key={col.key}
+                  className={cn(
+                    'text-xs font-medium text-muted-foreground',
+                    col.key === 'title' && 'min-w-[200px]',
+                  )}
+                >
+                  {col.label}
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {isLoading && (
+              <TableRow>
+                <td colSpan={visibleColumns.length} className="text-center py-4 text-sm text-muted-foreground">
+                  Loading items...
+                </td>
+              </TableRow>
+            )}
+            {error && (
+              <TableRow>
+                <td colSpan={visibleColumns.length} className="text-center py-4 text-sm text-destructive">
+                  Failed to load items
+                </td>
+              </TableRow>
+            )}
+            {items && items.length === 0 && (
+              <TableRow>
+                <td colSpan={visibleColumns.length} className="text-center py-4 text-sm text-muted-foreground">
+                  No items
+                </td>
+              </TableRow>
+            )}
+            {items?.map((item) => (
+              <ItemTableRow
+                key={item.key}
+                item={item}
+                columns={visibleColumns}
+                onDoubleClick={() => handleRowDoubleClick(item.key)}
+              />
+            ))}
+          </TableBody>
+        </Table>
       </ScrollArea>
     </div>
   )

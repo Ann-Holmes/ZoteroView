@@ -18,7 +18,12 @@ describe('createZoteroClient', () => {
     const client = createZoteroClient({ apiBase: '/api', userId: '12345' })
     const result = await client.getCollections()
 
-    expect(global.fetch).toHaveBeenCalledWith('/api/users/12345/collections/top?format=json')
+    expect(global.fetch).toHaveBeenCalledWith(
+      '/api/users/12345/collections/top?format=json',
+      expect.objectContaining({
+        headers: expect.objectContaining({ 'Zotero-Allowed-Request': 'true' }),
+      }),
+    )
     expect(result).toEqual(mockCollections)
   })
 
@@ -33,7 +38,12 @@ describe('createZoteroClient', () => {
     const client = createZoteroClient({ apiBase: '/api', userId: '12345' })
     const result = await client.getCollectionItems('ABC')
 
-    expect(global.fetch).toHaveBeenCalledWith('/api/users/12345/collections/ABC/items/top?limit=100&start=0&format=json')
+    expect(global.fetch).toHaveBeenCalledWith(
+      '/api/users/12345/collections/ABC/items/top?limit=100&start=0&format=json',
+      expect.objectContaining({
+        headers: expect.objectContaining({ 'Zotero-Allowed-Request': 'true' }),
+      }),
+    )
     expect(result).toEqual(mockItems)
   })
 
@@ -47,7 +57,12 @@ describe('createZoteroClient', () => {
     const client = createZoteroClient({ apiBase: '/api', userId: '12345' })
     const result = await client.getItem('XYZ')
 
-    expect(global.fetch).toHaveBeenCalledWith('/api/users/12345/items/XYZ?format=json')
+    expect(global.fetch).toHaveBeenCalledWith(
+      '/api/users/12345/items/XYZ?format=json',
+      expect.objectContaining({
+        headers: expect.objectContaining({ 'Zotero-Allowed-Request': 'true' }),
+      }),
+    )
     expect(result).toEqual(mockItem)
   })
 
@@ -61,7 +76,12 @@ describe('createZoteroClient', () => {
     const client = createZoteroClient({ apiBase: '/api', userId: '12345' })
     const result = await client.getItemChildren('XYZ')
 
-    expect(global.fetch).toHaveBeenCalledWith('/api/users/12345/items/XYZ/children?format=json')
+    expect(global.fetch).toHaveBeenCalledWith(
+      '/api/users/12345/items/XYZ/children?format=json',
+      expect.objectContaining({
+        headers: expect.objectContaining({ 'Zotero-Allowed-Request': 'true' }),
+      }),
+    )
     expect(result).toEqual(mockChildren)
   })
 })

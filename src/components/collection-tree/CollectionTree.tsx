@@ -13,7 +13,7 @@ export function CollectionTree() {
   if (error) return <div className="p-3 text-sm text-destructive">Failed to load collections</div>
 
   return (
-    <ScrollArea className="flex-1">
+    <ScrollArea className="flex-1 min-h-0">
       <div className="p-1">
         {/* My Library root */}
         <button

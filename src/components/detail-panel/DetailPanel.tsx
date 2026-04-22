@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Separator } from '@/components/ui/separator'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -6,6 +7,48 @@ import { TagList } from './TagList'
 import { AttachmentList } from './AttachmentList'
 import { useSelectedItem } from '@/context/SelectionContext'
 import { useZoteroClient } from '@/context/ZoteroContext'
+
+const ABSTRACT_PREVIEW_LINES = 3
+
+function CollapsibleAbstract({ text }: { text: string }) {
+  const [expanded, setExpanded] = useState(false)
+
+  if (text.length <= 200) {
+    return <p className="text-sm leading-relaxed">{text}</p>
+  }
+
+  return (
+    <div>
+      <p
+        className="text-sm leading-relaxed"
+        style={{
+          display: '-webkit-box',
+          WebkitLineClamp: expanded ? undefined : ABSTRACT_PREVIEW_LINES,
+          WebkitBoxOrient: 'vertical',
+          overflow: expanded ? 'visible' : 'hidden',
+        }}
+      >
+        {text}
+      </p>
+      {!expanded && (
+        <button
+          className="text-xs text-primary hover:underline mt-1"
+          onClick={() => setExpanded(true)}
+        >
+          more...
+        </button>
+      )}
+      {expanded && (
+        <button
+          className="text-xs text-primary hover:underline mt-1 block"
+          onClick={() => setExpanded(false)}
+        >
+          less
+        </button>
+      )}
+    </div>
+  )
+}
 
 export function DetailPanel() {
   const { selectedItemKey } = useSelectedItem()
@@ -44,7 +87,7 @@ export function DetailPanel() {
   )
 
   return (
-    <ScrollArea className="h-full">
+    <ScrollArea className="flex-1 min-h-0">
       <div className="p-4 space-y-4">
         {/* Title */}
         <div>
@@ -58,7 +101,7 @@ export function DetailPanel() {
         {item.data.abstractNote && (
           <div>
             <h3 className="text-xs font-medium text-muted-foreground uppercase mb-1">Abstract</h3>
-            <p className="text-sm leading-relaxed">{item.data.abstractNote}</p>
+            <CollapsibleAbstract text={item.data.abstractNote} />
           </div>
         )}
 

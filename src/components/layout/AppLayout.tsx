@@ -77,7 +77,7 @@ export function AppLayout({
               onMouseDown={handleMouseDown('right')}
             />
             <div
-              className="border-l border-border overflow-y-auto flex-shrink-0"
+              className="border-l border-border overflow-hidden flex flex-col flex-shrink-0"
               style={{ width: rightWidth }}
             >
               {detailPanel}

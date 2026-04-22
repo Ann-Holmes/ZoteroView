@@ -25,8 +25,21 @@ export interface ZoteroItemData {
   [key: string]: unknown
 }
 
+export interface ZoteroEnclosure {
+  href: string
+  type: string
+  title?: string
+  length?: number
+}
+
+export interface ZoteroItemLinks {
+  enclosure?: ZoteroEnclosure
+  [key: string]: unknown
+}
+
 export interface ZoteroItem {
   key: string
+  links?: ZoteroItemLinks
   data: ZoteroItemData & {
     creators?: ZoteroCreator[]
     tags?: Array<{ tag: string }>

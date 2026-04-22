@@ -34,7 +34,7 @@ export function CollectionNode({ collection, depth }: CollectionNodeProps) {
           className="flex-shrink-0"
           onClick={(e) => {
             e.stopPropagation()
-            if (hasChildren) setExpanded(!expanded)
+            setExpanded(!expanded)
           }}
         >
           {expanded ? (

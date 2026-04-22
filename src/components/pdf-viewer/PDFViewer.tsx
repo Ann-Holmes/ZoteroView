@@ -31,14 +31,15 @@ export function PDFViewer() {
     enabled: !!itemKey,
   })
 
-  // Get PDF file URL from attachment
+  // Get PDF file URL from attachment's enclosure link
   const pdfFileUrl = useMemo(() => {
     if (!children) return null
     const pdfAttachment = children.find(
       (c) => c.data.contentType === 'application/pdf'
     )
-    if (!pdfAttachment) return null
-    return `/api/users/local/items/${pdfAttachment.key}/file`
+    if (!pdfAttachment?.links?.enclosure?.href) return null
+    const fileHref = pdfAttachment.links.enclosure.href
+    return `/local-file?path=${encodeURIComponent(fileHref)}`
   }, [children])
 
   // Keyboard shortcuts
