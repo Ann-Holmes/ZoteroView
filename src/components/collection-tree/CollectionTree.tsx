@@ -32,6 +32,8 @@ export function CollectionTree() {
             key={collection.key}
             collection={collection}
             depth={1}
+            isSelected={selectedCollection === collection.key}
+            setSelectedCollection={setSelectedCollection}
           />
         ))}
       </div>

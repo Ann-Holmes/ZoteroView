@@ -1,32 +1,13 @@
 import { cn } from '@/lib/utils'
 import type { ZoteroItem } from '@/api/types'
 import type { ColumnDef } from '@/hooks/use-column-config'
-import { getFirstAuthor, getYear, getJournalOrPublisher } from '@/lib/format'
+import { getCellValue } from '@/lib/format'
 import { useSelectedItem } from '@/context/SelectionContext'
 
 interface ItemTableRowProps {
   item: ZoteroItem
   columns: ColumnDef[]
   onDoubleClick: () => void
-}
-
-function getCellValue(item: ZoteroItem, key: string): string {
-  switch (key) {
-    case 'title':
-      return item.data.title || '(Untitled)'
-    case 'firstAuthor':
-      return getFirstAuthor(item)
-    case 'year':
-      return getYear(item)
-    case 'itemType':
-      return item.data.itemType
-    case 'journal':
-      return getJournalOrPublisher(item)
-    case 'dateAdded':
-      return item.data.dateAdded || ''
-    default:
-      return ''
-  }
 }
 
 export function ItemTableRow({ item, columns, onDoubleClick }: ItemTableRowProps) {
@@ -45,15 +26,12 @@ export function ItemTableRow({ item, columns, onDoubleClick }: ItemTableRowProps
       {columns.map((col) => (
         <td
           key={col.key}
-          className={cn(
-            'px-3 py-1.5 text-sm align-top',
-            col.key !== 'title' && 'text-muted-foreground whitespace-nowrap',
-          )}
+          className="px-3 py-1.5 text-sm align-top whitespace-nowrap truncate max-w-0"
         >
           {col.key === 'title' ? (
             <span className="font-medium">{getCellValue(item, col.key)}</span>
           ) : (
-            getCellValue(item, col.key)
+            <span className="text-muted-foreground">{getCellValue(item, col.key)}</span>
           )}
         </td>
       ))}

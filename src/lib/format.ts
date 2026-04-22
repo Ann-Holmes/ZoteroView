@@ -25,3 +25,31 @@ export function getJournalOrPublisher(item: ZoteroItem): string {
     || fields.publisher
     || ''
 }
+
+export function getCellValue(item: ZoteroItem, key: string): string {
+  const fields = item.data as Record<string, string>
+  switch (key) {
+    case 'title':
+      return fields.title || '(Untitled)'
+    case 'firstAuthor':
+      return getFirstAuthor(item)
+    case 'year':
+      return getYear(item)
+    case 'itemType':
+      return fields.itemType || ''
+    case 'journal':
+      return getJournalOrPublisher(item)
+    case 'doi':
+      return fields.DOI || ''
+    case 'publisher':
+      return fields.publisher || ''
+    case 'pages':
+      return fields.pages || ''
+    case 'dateAdded':
+      return fields.dateAdded ? fields.dateAdded.split('T')[0] : ''
+    case 'dateModified':
+      return fields.dateModified ? fields.dateModified.split('T')[0] : ''
+    default:
+      return ''
+  }
+}

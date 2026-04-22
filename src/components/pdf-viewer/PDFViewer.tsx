@@ -117,6 +117,21 @@ export function PDFViewer() {
     window.addEventListener('mouseup', onMouseUp)
   }
 
+  // Touchpad pinch-to-zoom (ctrl+wheel)
+  useEffect(() => {
+    function handleWheel(e: WheelEvent) {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault()
+        const delta = -e.deltaY * 0.005
+        setScale((s) => Math.min(3, Math.max(0.3, s + delta)))
+      }
+    }
+    const el = scrollContainerRef.current?.parentElement
+    if (!el) return
+    el.addEventListener('wheel', handleWheel, { passive: false })
+    return () => el.removeEventListener('wheel', handleWheel)
+  }, [])
+
   // Keyboard shortcuts
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
@@ -207,7 +222,7 @@ export function PDFViewer() {
             </div>
           </div>
         ) : (
-          <ScrollArea className="flex-1 flex justify-center p-4">
+          <ScrollArea className="flex-1 flex items-center justify-center p-4">
             <Document file={pdfFileUrl} onLoadSuccess={({ numPages }) => setNumPages(numPages)}>
               <Page pageNumber={currentPage} scale={scale} />
             </Document>
