@@ -3,6 +3,8 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { Toolbar } from '@/components/layout/Toolbar'
 import { CollectionTree } from '@/components/collection-tree/CollectionTree'
+import { ItemTable } from '@/components/item-table/ItemTable'
+import { DetailPanel } from '@/components/detail-panel/DetailPanel'
 import { ZoteroClientProvider } from '@/context/ZoteroContext'
 import { SelectionProvider } from '@/context/SelectionContext'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -36,10 +38,10 @@ function MainView() {
       mainContent={
         <div className="flex flex-col h-full">
           <Toolbar title="Items" />
-          <Placeholder text="Item Table" />
+          <ItemTable />
         </div>
       }
-      detailPanel={<Placeholder text="Detail Panel" />}
+      detailPanel={<DetailPanel />}
       showDetailPanel={true}
       showCollectionTree={true}
     />
