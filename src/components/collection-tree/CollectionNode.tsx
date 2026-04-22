@@ -2,6 +2,7 @@ import { useState, useEffect, memo } from 'react'
 import { ChevronRight, ChevronDown, Folder, FolderOpen, File } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useSubcollections } from './use-collections'
+import { useExpandedCollections } from '@/context/SelectionContext'
 import type { ZoteroCollection } from '@/api/types'
 
 interface CollectionNodeProps {
@@ -12,7 +13,8 @@ interface CollectionNodeProps {
 }
 
 export const CollectionNode = memo(function CollectionNode({ collection, depth, isSelected, setSelectedCollection }: CollectionNodeProps) {
-  const [expanded, setExpanded] = useState(false)
+  const { isExpanded, toggle } = useExpandedCollections()
+  const expanded = isExpanded(collection.key)
   const [knownHasChildren, setKnownHasChildren] = useState<boolean | null>(null)
   const { data: subcollections } = useSubcollections(expanded ? collection.key : '')
   const hasChildren = knownHasChildren ?? true
@@ -27,17 +29,13 @@ export const CollectionNode = memo(function CollectionNode({ collection, depth, 
   function handleClick() {
     setSelectedCollection(collection.key)
     if (!expanded) {
-      setExpanded(true)
+      toggle(collection.key)
     }
   }
 
   function handleChevronClick(e: React.MouseEvent) {
     e.stopPropagation()
-    if (!expanded) {
-      setExpanded(true)
-    } else {
-      setExpanded(false)
-    }
+    toggle(collection.key)
   }
 
   return (
