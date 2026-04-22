@@ -2,6 +2,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { Toolbar } from '@/components/layout/Toolbar'
+import { CollectionTree } from '@/components/collection-tree/CollectionTree'
+import { ZoteroClientProvider } from '@/context/ZoteroContext'
+import { SelectionProvider } from '@/context/SelectionContext'
+import { TooltipProvider } from '@/components/ui/tooltip'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -26,7 +30,7 @@ function MainView() {
       collectionTree={
         <>
           <Toolbar title="Library" />
-          <Placeholder text="Collection Tree" />
+          <CollectionTree />
         </>
       }
       mainContent={
@@ -48,7 +52,7 @@ function PDFView() {
       collectionTree={
         <>
           <Toolbar title="Library" />
-          <Placeholder text="Collection Tree" />
+          <CollectionTree />
         </>
       }
       mainContent={<Placeholder text="PDF Viewer" />}
@@ -62,12 +66,18 @@ function PDFView() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<MainView />} />
-          <Route path="/pdf/:itemKey" element={<PDFView />} />
-        </Routes>
-      </BrowserRouter>
+      <ZoteroClientProvider>
+        <SelectionProvider>
+          <TooltipProvider>
+            <BrowserRouter>
+              <Routes>
+                <Route path="/" element={<MainView />} />
+                <Route path="/pdf/:itemKey" element={<PDFView />} />
+              </Routes>
+            </BrowserRouter>
+          </TooltipProvider>
+        </SelectionProvider>
+      </ZoteroClientProvider>
     </QueryClientProvider>
   )
 }
