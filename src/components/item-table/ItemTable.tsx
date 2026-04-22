@@ -1,6 +1,5 @@
 import { useState, useCallback, useMemo, useRef } from 'react'
 import { ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { ItemTableRow } from './ItemTableRow'
 import { ColumnPicker } from './ColumnPicker'
 import { useItems } from './use-items'
@@ -17,6 +16,10 @@ export function ItemTable() {
   const resizingRef = useRef<string | null>(null)
   const startXRef = useRef(0)
   const startWidthRef = useRef(0)
+
+  const tableMinWidth = useMemo(() => {
+    return visibleColumns.reduce((sum, col) => sum + (columnWidths[col.key] || col.width || 150), 0)
+  }, [visibleColumns, columnWidths])
 
   const sortedItems = useMemo(() => {
     if (!items || !sortConfig) return items
@@ -98,8 +101,8 @@ export function ItemTable() {
       </div>
 
       {/* Items table */}
-      <ScrollArea className="flex-1 min-h-0">
-        <table className="w-full border-collapse">
+      <div className="flex-1 min-h-0 overflow-auto">
+        <table className="border-collapse" style={{ minWidth: tableMinWidth }}>
           <thead className="sticky top-0 bg-background z-10">
             <tr className="border-b border-border">
               {visibleColumns.map((col) => {
@@ -161,7 +164,7 @@ export function ItemTable() {
             ))}
           </tbody>
         </table>
-      </ScrollArea>
+      </div>
     </div>
   )
 }
