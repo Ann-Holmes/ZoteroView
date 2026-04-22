@@ -12,7 +12,7 @@ interface ColumnPickerProps {
 export function ColumnPicker({ columns, onToggle }: ColumnPickerProps) {
   return (
     <Popover>
-      <PopoverTrigger asChild>
+      <PopoverTrigger>
         <Button variant="ghost" size="icon" title="Configure columns">
           <Settings2 className="h-4 w-4" />
         </Button>

@@ -6,7 +6,6 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { PDFToolbar } from './PDFToolbar'
 import { PDFSidebar } from './PDFSidebar'
 import { useZoteroClient } from '@/context/ZoteroContext'
-import { useZoteroConfig } from '@/hooks/use-zotero-config'
 import 'react-pdf/dist/Page/AnnotationLayer.css'
 import 'react-pdf/dist/Page/TextLayer.css'
 
