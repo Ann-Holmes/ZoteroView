@@ -21,9 +21,9 @@ export function PDFSidebar({ file, currentPage, onPageChange, width }: PDFSideba
         </TabsList>
         <TabsContent
           value="outline"
-          className="flex-1 min-h-0 overflow-hidden m-0 data-[state=active]:flex data-[state=active]:flex-col"
+          className="flex-1 min-h-0 overflow-hidden m-0 flex flex-col"
         >
-          <ScrollArea className="flex-1">
+          <ScrollArea className="flex-1 min-h-0">
             <Document file={file}>
               <Outline
                 className="[&_ul]:pl-4 [&_a]:block [&_a]:py-1 [&_a]:px-2 [&_a]:text-sm [&_a]:cursor-pointer [&_a]:rounded [&_a]:hover:bg-accent"
@@ -36,9 +36,9 @@ export function PDFSidebar({ file, currentPage, onPageChange, width }: PDFSideba
         </TabsContent>
         <TabsContent
           value="thumbnails"
-          className="flex-1 min-h-0 overflow-hidden m-0 data-[state=active]:flex data-[state=active]:flex-col"
+          className="flex-1 min-h-0 overflow-hidden m-0 flex flex-col"
         >
-          <ScrollArea className="flex-1">
+          <ScrollArea className="flex-1 min-h-0">
             <div className="p-2 space-y-2">
               <ThumbnailList file={file} currentPage={currentPage} onPageChange={onPageChange} />
             </div>

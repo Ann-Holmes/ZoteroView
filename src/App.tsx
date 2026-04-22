@@ -42,20 +42,7 @@ function MainView() {
 }
 
 function PDFView() {
-  return (
-    <AppLayout
-      collectionTree={
-        <>
-          <Toolbar title="Library" />
-          <CollectionTree />
-        </>
-      }
-      mainContent={<PDFViewer />}
-      detailPanel={null}
-      showDetailPanel={false}
-      showCollectionTree={true}
-    />
-  )
+  return <PDFViewer />
 }
 
 function App() {
