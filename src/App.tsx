@@ -5,6 +5,7 @@ import { Toolbar } from '@/components/layout/Toolbar'
 import { CollectionTree } from '@/components/collection-tree/CollectionTree'
 import { ItemTable } from '@/components/item-table/ItemTable'
 import { DetailPanel } from '@/components/detail-panel/DetailPanel'
+import { PDFViewer } from '@/components/pdf-viewer/PDFViewer'
 import { ZoteroClientProvider } from '@/context/ZoteroContext'
 import { SelectionProvider } from '@/context/SelectionContext'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -17,14 +18,6 @@ const queryClient = new QueryClient({
     },
   },
 })
-
-function Placeholder({ text }: { text: string }) {
-  return (
-    <div className="flex items-center justify-center h-full p-4">
-      <p className="text-sm text-muted-foreground">{text}</p>
-    </div>
-  )
-}
 
 function MainView() {
   return (
@@ -57,7 +50,7 @@ function PDFView() {
           <CollectionTree />
         </>
       }
-      mainContent={<Placeholder text="PDF Viewer" />}
+      mainContent={<PDFViewer />}
       detailPanel={null}
       showDetailPanel={false}
       showCollectionTree={true}
