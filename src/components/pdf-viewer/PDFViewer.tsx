@@ -2,7 +2,6 @@ import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { Document, Page, pdfjs } from 'react-pdf'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { PDFToolbar } from './PDFToolbar'
 import type { ViewMode } from './PDFToolbar'
 import { PDFSidebar } from './PDFSidebar'
@@ -117,7 +116,7 @@ export function PDFViewer() {
     window.addEventListener('mouseup', onMouseUp)
   }
 
-  // Touchpad pinch-to-zoom (ctrl+wheel)
+  // Touchpad pinch-to-zoom (ctrl+wheel) — use capture phase to beat browser default
   useEffect(() => {
     function handleWheel(e: WheelEvent) {
       if (e.ctrlKey || e.metaKey) {
@@ -126,10 +125,11 @@ export function PDFViewer() {
         setScale((s) => Math.min(3, Math.max(0.3, s + delta)))
       }
     }
-    const el = scrollContainerRef.current?.parentElement
+    // Attach to the outermost viewer container to catch all wheel events
+    const el = scrollContainerRef.current?.closest('.flex.flex-col.h-full')
     if (!el) return
-    el.addEventListener('wheel', handleWheel, { passive: false })
-    return () => el.removeEventListener('wheel', handleWheel)
+    el.addEventListener('wheel', handleWheel, { passive: false, capture: true })
+    return () => el.removeEventListener('wheel', handleWheel, { capture: true })
   }, [])
 
   // Keyboard shortcuts
@@ -222,11 +222,11 @@ export function PDFViewer() {
             </div>
           </div>
         ) : (
-          <ScrollArea className="flex-1 flex items-center justify-center p-4">
+          <div className="flex-1 overflow-auto flex items-center justify-center p-4 bg-muted/30">
             <Document file={pdfFileUrl} onLoadSuccess={({ numPages }) => setNumPages(numPages)}>
               <Page pageNumber={currentPage} scale={scale} />
             </Document>
-          </ScrollArea>
+          </div>
         )}
       </div>
     </div>

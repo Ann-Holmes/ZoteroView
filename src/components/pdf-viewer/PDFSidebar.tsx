@@ -40,7 +40,7 @@ export function PDFSidebar({ file, currentPage, onPageChange, width }: PDFSideba
         >
           <ScrollArea className="flex-1 min-h-0">
             <div className="p-2 space-y-2">
-              <ThumbnailList file={file} currentPage={currentPage} onPageChange={onPageChange} />
+              <ThumbnailList file={file} currentPage={currentPage} onPageChange={onPageChange} sidebarWidth={width} />
             </div>
           </ScrollArea>
         </TabsContent>
@@ -53,12 +53,16 @@ function ThumbnailList({
   file,
   currentPage,
   onPageChange,
+  sidebarWidth,
 }: {
   file: string
   currentPage: number
   onPageChange: (page: number) => void
+  sidebarWidth: number
 }) {
   const [numPages, setNumPages] = useState(0)
+  // Thumbnail width adapts to sidebar width (minus padding)
+  const thumbnailWidth = Math.max(80, sidebarWidth - 32)
 
   return (
     <Document
@@ -69,14 +73,14 @@ function ThumbnailList({
         <button
           key={pageNum}
           className={cn(
-            'block mx-auto rounded border-2 transition-colors',
+            'block w-full rounded border-2 transition-colors',
             currentPage === pageNum
               ? 'border-primary'
               : 'border-transparent hover:border-muted-foreground/30',
           )}
           onClick={() => onPageChange(pageNum)}
         >
-          <Thumbnail pageNumber={pageNum} width={140} />
+          <Thumbnail pageNumber={pageNum} width={thumbnailWidth} />
         </button>
       ))}
     </Document>
