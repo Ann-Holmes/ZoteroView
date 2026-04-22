@@ -5,7 +5,9 @@ export function createZoteroClient(config: ZoteroConfig) {
   const baseUrl = `${apiBase}/users/${userId}`
 
   async function apiFetch<T>(path: string): Promise<T> {
-    const res = await fetch(`${baseUrl}${path}`)
+    const res = await fetch(`${baseUrl}${path}`, {
+      headers: { 'Zotero-Allowed-Request': 'true' },
+    })
     if (!res.ok) throw new Error(`Zotero API error: ${res.status} ${res.statusText}`)
     return res.json()
   }
@@ -40,12 +42,16 @@ export function createZoteroClient(config: ZoteroConfig) {
     },
 
     async getItemTypes(): Promise<Array<{ itemType: string; localized: string }>> {
-      const res = await fetch(`${apiBase}/itemTypes?format=json`)
+      const res = await fetch(`${apiBase}/itemTypes?format=json`, {
+        headers: { 'Zotero-Allowed-Request': 'true' },
+      })
       return res.json()
     },
 
     async getItemFields(): Promise<Array<{ field: string; localized: string }>> {
-      const res = await fetch(`${apiBase}/itemFields?format=json`)
+      const res = await fetch(`${apiBase}/itemFields?format=json`, {
+        headers: { 'Zotero-Allowed-Request': 'true' },
+      })
       return res.json()
     },
   }
