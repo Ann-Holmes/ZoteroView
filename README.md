@@ -1,54 +1,68 @@
-# React + TypeScript + Vite
+# Zotero View
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A read-only web app for browsing a local Zotero library via the [Zotero Local Web API](https://www.zotero.org/support/dev/local_api).
 
-Currently, two official plugins are available:
+## Prerequisites
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- [Zotero](https://www.zotero.org/) desktop client running with the Local API enabled
+- Node.js 18+
 
-## Expanding the ESLint configuration
+## Getting Started
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+```bash
+npm install
 
-```js
-export default tseslint.config({
-  extends: [
-    // Remove ...tseslint.configs.recommended and replace with this
-    ...tseslint.configs.recommendedTypeChecked,
-    // Alternatively, use this for stricter rules
-    ...tseslint.configs.strictTypeChecked,
-    // Optionally, add this for stylistic rules
-    ...tseslint.configs.stylisticTypeChecked,
-  ],
-  languageOptions: {
-    // other options...
-    parserOptions: {
-      project: ['./tsconfig.node.json', './tsconfig.app.json'],
-      tsconfigRootDir: import.meta.dirname,
-    },
-  },
-})
+# Configure your Zotero user ID
+cp public/config.example.json public/config.json
+# Edit public/config.json and set your userId
+# Find it at: Zotero menu → Settings → Advanced → "Local API user ID"
+
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Open http://localhost:5173 in your browser.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Features
 
-export default tseslint.config({
-  plugins: {
-    // Add the react-x and react-dom plugins
-    'react-x': reactX,
-    'react-dom': reactDom,
-  },
-  rules: {
-    // other rules...
-    // Enable its recommended typescript rules
-    ...reactX.configs['recommended-typescript'].rules,
-    ...reactDom.configs.recommended.rules,
-  },
-})
+- **Collection tree** — mirrors Zotero's folder hierarchy
+- **Item table** — configurable columns, click to view details, double-click to open PDF
+- **Detail panel** — full metadata display with collapsible abstract
+- **PDF viewer** — single page and continuous scroll modes, outline and thumbnail sidebar, keyboard shortcuts, resizable sidebar
+
+## Keyboard Shortcuts (PDF Viewer)
+
+| Key | Action |
+|-----|--------|
+| `↑` / `←` | Previous page (single) / scroll up (continuous) |
+| `↓` / `→` | Next page (single) / scroll down (continuous) |
+| `+` / `=` | Zoom in |
+| `-` | Zoom out |
+| `Esc` | Back to item list |
+
+## Tech Stack
+
+React 19, TypeScript, Vite, Tailwind CSS v4, shadcn/ui (base-ui), TanStack Query, react-pdf, React Router
+
+## How It Works
+
+Zotero View communicates with the Zotero Local API at `localhost:23119`. The Vite dev server proxies `/api` requests and injects the required `Zotero-Allowed-Request` header.
+
+Since the Local API only provides metadata (not file content), a custom Vite plugin (`vite-plugin-serve-local-files.ts`) serves PDF files directly from disk. It reads `file:///` paths from the API response and converts Windows paths to WSL paths automatically.
+
+## Configuration
+
+`public/config.json`:
+
+```json
+{
+  "apiBase": "/api",
+  "userId": "0"
+}
+```
+
+## Build
+
+```bash
+npm run build
+npm run preview
 ```
