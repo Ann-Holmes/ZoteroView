@@ -8,21 +8,25 @@ interface PDFSidebarProps {
   file: string
   currentPage: number
   onPageChange: (page: number) => void
-  className?: string
+  width: number
 }
 
-export function PDFSidebar({ file, currentPage, onPageChange, className }: PDFSidebarProps) {
+export function PDFSidebar({ file, currentPage, onPageChange, width }: PDFSidebarProps) {
   return (
-    <div className={cn('w-56 border-r border-border flex-shrink-0 flex flex-col', className)}>
-      <Tabs defaultValue="outline" className="flex flex-col flex-1">
-        <TabsList className="w-full rounded-none border-b">
+    <div className="border-r border-border flex-shrink-0 flex flex-col min-h-0" style={{ width }}>
+      <Tabs defaultValue="outline" className="flex flex-col flex-1 min-h-0">
+        <TabsList className="w-full rounded-none border-b flex-shrink-0">
           <TabsTrigger value="outline" className="flex-1 text-xs">Outline</TabsTrigger>
           <TabsTrigger value="thumbnails" className="flex-1 text-xs">Pages</TabsTrigger>
         </TabsList>
-        <TabsContent value="outline" className="flex-1 overflow-hidden m-0">
-          <ScrollArea className="h-full">
+        <TabsContent
+          value="outline"
+          className="flex-1 min-h-0 overflow-hidden m-0 data-[state=active]:flex data-[state=active]:flex-col"
+        >
+          <ScrollArea className="flex-1">
             <Document file={file}>
               <Outline
+                className="[&_ul]:pl-4 [&_a]:block [&_a]:py-1 [&_a]:px-2 [&_a]:text-sm [&_a]:cursor-pointer [&_a]:rounded [&_a]:hover:bg-accent"
                 onItemClick={({ pageNumber }: { pageNumber: number }) =>
                   onPageChange(pageNumber)
                 }
@@ -30,9 +34,14 @@ export function PDFSidebar({ file, currentPage, onPageChange, className }: PDFSi
             </Document>
           </ScrollArea>
         </TabsContent>
-        <TabsContent value="thumbnails" className="flex-1 overflow-hidden m-0">
-          <ScrollArea className="h-full p-2 space-y-2">
-            <ThumbnailList file={file} currentPage={currentPage} onPageChange={onPageChange} />
+        <TabsContent
+          value="thumbnails"
+          className="flex-1 min-h-0 overflow-hidden m-0 data-[state=active]:flex data-[state=active]:flex-col"
+        >
+          <ScrollArea className="flex-1">
+            <div className="p-2 space-y-2">
+              <ThumbnailList file={file} currentPage={currentPage} onPageChange={onPageChange} />
+            </div>
           </ScrollArea>
         </TabsContent>
       </Tabs>
