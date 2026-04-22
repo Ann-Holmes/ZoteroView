@@ -59,12 +59,22 @@ public/config.json → useZoteroConfig() → ZoteroClientProvider
 ### State management
 
 - **TanStack Query** — all API data fetching. `refetchOnWindowFocus: true` so the view refreshes when switching from Zotero client.
-- **React Context** — `ZoteroClientContext` (API client), `ZoteroConfigContext` (config), `SelectionContext` (selected item key)
+- **React Context** — `ZoteroClientContext` (API client), `ZoteroConfigContext` (config), `SelectionContext` (selected collection/item/expansion state — split into 6 separate contexts to prevent re-render cascades)
 - **localStorage** — column visibility config, PDF sidebar width
 
 ### CSS layout pitfall
 
 This codebase uses deeply nested flex containers. The CSS default `min-height: auto` on flex children prevents `ScrollArea` from constraining height, breaking scrolling. Always add `min-h-0` to flex children that contain scrollable content.
+
+**Prefer `div overflow-auto` over `ScrollArea` when content needs flex centering** — `ScrollArea` (Radix) wraps content in a Viewport that breaks `flex items-center justify-center`. Use plain `<div className="overflow-auto flex items-center justify-center">` instead.
+
+### Component patterns
+
+**Collection tree expansion** — expansion state lives in `SelectionContext` (above `BrowserRouter`), not in `CollectionNode` local state, so it survives `/` ↔ `/pdf/:itemKey` navigation.
+
+### Do NOT use
+
+- **`@tanstack/react-table`** — causes the app to freeze when switching collections. Use manual `<table>` with `useMemo` sorting and mousedown-based column resize instead.
 
 ### Debugging with Playwright
 
@@ -82,3 +92,5 @@ playwright-cli close                             # cleanup
 ```
 
 Use `eval` to inspect computed styles, scroll state, and DOM properties when debugging layout or scrolling issues. Element refs (e.g. `e15`) come from the `snapshot` output.
+
+**Playwright ref pitfall** — snapshot refs can point to nested elements like `<svg>` inside `<button>`. Use `playwright-cli eval` with `document.querySelectorAll('button')` by text content for reliable clicks on specific buttons.
