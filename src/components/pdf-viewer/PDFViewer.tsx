@@ -6,6 +6,7 @@ import { PDFToolbar } from './PDFToolbar'
 import type { ViewMode } from './PDFToolbar'
 import { PDFSidebar } from './PDFSidebar'
 import { useZoteroClient } from '@/context/ZoteroContext'
+import { zoteroFilePathToLocal } from '@/lib/format'
 import 'react-pdf/dist/Page/AnnotationLayer.css'
 import 'react-pdf/dist/Page/TextLayer.css'
 
@@ -57,7 +58,7 @@ export function PDFViewer() {
     )
     if (!pdfAttachment?.links?.enclosure?.href) return null
     const fileHref = pdfAttachment.links.enclosure.href
-    return `/local-file?path=${encodeURIComponent(fileHref)}`
+    return zoteroFilePathToLocal(fileHref)
   }, [children])
 
   // Track current page during continuous scroll

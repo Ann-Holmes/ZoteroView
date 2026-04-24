@@ -26,6 +26,14 @@ export function getJournalOrPublisher(item: ZoteroItem): string {
     || ''
 }
 
+export function zoteroFilePathToLocal(fileHref: string): string {
+  let p = fileHref
+  if (p.startsWith('file:///')) p = decodeURIComponent(p.slice(8))
+  const m = p.match(/^([A-Z]):[\\/]/i)
+  if (m) p = '/mnt/' + m[1].toLowerCase() + p.slice(2).replace(/\\/g, '/')
+  return `/local-file${p}`
+}
+
 export function getCellValue(item: ZoteroItem, key: string): string {
   const fields = item.data as Record<string, string>
   switch (key) {

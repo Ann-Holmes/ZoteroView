@@ -19,29 +19,30 @@ export function serveLocalFiles(): Plugin {
       server.middlewares.use('/local-file', async (req, res) => {
         try {
           const url = new URL(req.url || '/', `http://${req.headers.host}`)
-          const rawPath = url.searchParams.get('path')
 
-          if (!rawPath) {
-            res.statusCode = 400
-            res.end('Missing ?path= parameter')
-            return
-          }
+          // Support both formats:
+          //   /local-file?path=file:///C:/Users/...  (legacy query param)
+          //   /local-file/mnt/c/Users/...            (new path-based)
+          let rawPath = url.searchParams.get('path')
+          let filePath: string
 
-          // Strip file:/// prefix if present
-          let filePath = rawPath
-          if (filePath.startsWith('file:///')) {
-            filePath = decodeURIComponent(filePath.slice(8))
+          if (rawPath) {
+            // Legacy query param format
+            if (rawPath.startsWith('file:///')) {
+              filePath = decodeURIComponent(rawPath.slice(8))
+            } else {
+              filePath = decodeURIComponent(rawPath)
+            }
+            const driveMatch = filePath.match(/^([A-Z]):[\\/]/i)
+            if (driveMatch) {
+              filePath =
+                '/mnt/' +
+                driveMatch[1].toLowerCase() +
+                filePath.slice(2).replace(/\\/g, '/')
+            }
           } else {
-            filePath = decodeURIComponent(filePath)
-          }
-
-          // Convert Windows path (C:/Users/...) to WSL path (/mnt/c/Users/...)
-          const driveMatch = filePath.match(/^([A-Z]):[\\/]/i)
-          if (driveMatch) {
-            filePath =
-              '/mnt/' +
-              driveMatch[1].toLowerCase() +
-              filePath.slice(2).replace(/\\/g, '/')
+            // Path-based format: /local-file/mnt/c/Users/...
+            filePath = decodeURIComponent(url.pathname.replace(/^\/local-file/, ''))
           }
 
           // Resolve to absolute path and verify it exists

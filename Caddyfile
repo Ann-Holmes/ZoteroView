@@ -1,0 +1,25 @@
+:6056 {
+	root * dist
+
+	handle /api/* {
+		reverse_proxy localhost:23119 {
+			header_up Host localhost:23119
+		}
+	}
+
+	handle_path /local-file/* {
+		root * /
+		file_server
+	}
+
+	handle {
+		try_files {path} /index.html
+		file_server
+
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+
+		@html path *.html
+		header @html Cache-Control "no-cache, no-store, must-revalidate"
+	}
+}
