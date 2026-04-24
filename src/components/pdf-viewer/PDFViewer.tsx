@@ -128,8 +128,8 @@ export function PDFViewer() {
     // Attach to the outermost viewer container to catch all wheel events
     const el = scrollContainerRef.current?.closest('.flex.flex-col.h-full')
     if (!el) return
-    el.addEventListener('wheel', handleWheel, { passive: false, capture: true })
-    return () => el.removeEventListener('wheel', handleWheel, { capture: true })
+    el.addEventListener('wheel', handleWheel as EventListener, { passive: false, capture: true })
+    return () => el.removeEventListener('wheel', handleWheel as EventListener, { capture: true })
   }, [])
 
   // Keyboard shortcuts
