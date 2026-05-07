@@ -23,7 +23,7 @@ export function serveLocalFiles(): Plugin {
           // Support both formats:
           //   /local-file?path=file:///C:/Users/...  (legacy query param)
           //   /local-file/mnt/c/Users/...            (new path-based)
-          let rawPath = url.searchParams.get('path')
+          const rawPath = url.searchParams.get('path')
           let filePath: string
 
           if (rawPath) {
