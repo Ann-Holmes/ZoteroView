@@ -50,6 +50,19 @@ export function PDFViewer() {
     enabled: !!itemKey,
   })
 
+  const { data: item } = useQuery({
+    queryKey: ['items', itemKey, 'detail'],
+    queryFn: () => client.getItem(itemKey!),
+    enabled: !!itemKey,
+  })
+
+  useEffect(() => {
+    if (item) {
+      document.title = item.data.title || 'ZoteroView'
+      return () => { document.title = 'ZoteroView' }
+    }
+  }, [item])
+
   // Get PDF file URL from attachment's enclosure link
   const pdfFileUrl = useMemo(() => {
     if (!children) return null

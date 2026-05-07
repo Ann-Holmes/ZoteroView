@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Separator } from '@/components/ui/separator'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -60,6 +60,13 @@ export function DetailPanel() {
     enabled: !!selectedItemKey,
     staleTime: 30_000,
   })
+
+  useEffect(() => {
+    if (item) {
+      document.title = item.data.title || 'ZoteroView'
+    }
+    return () => { document.title = 'ZoteroView' }
+  }, [item])
 
   if (!selectedItemKey) {
     return (
