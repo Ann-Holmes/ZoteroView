@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-Zotero View is a read-only React 19 SPA that accesses the Zotero Local Web API through Vite. Application code lives in `src/`: API types and the client are in `src/api/`, shared state in `src/context/`, reusable hooks in `src/hooks/`, utilities in `src/lib/`, and feature-oriented UI in `src/components/<feature>/`. Generated shadcn components are under `src/components/ui/`; regenerate them with the shadcn CLI instead of editing them manually. Static configuration examples belong in `public/`, design notes in `docs/plans/`, and API tests in `src/api/__tests__/`. Read `CLAUDE.md` before architectural changes.
+Zotero View is a React 19 SPA that accesses the Zotero Local Web API through Vite. Vite middleware serves local PDFs and persists annotations to `.data/annotations.json`. Application code lives in `src/`: API types and the client are in `src/api/`, shared state in `src/context/`, reusable hooks in `src/hooks/`, utilities in `src/lib/`, and feature-oriented UI in `src/components/<feature>/`. Generated shadcn components are under `src/components/ui/`; regenerate them with the shadcn CLI instead of editing them manually. Static configuration examples belong in `public/`, design notes in `docs/plans/`, and API tests in `src/api/__tests__/`. Read `CLAUDE.md` before architectural changes.
 
 ## Build, Test, and Development Commands
 
@@ -13,7 +13,7 @@ Zotero View is a read-only React 19 SPA that accesses the Zotero Local Web API t
 - `npm run lint` checks TypeScript and React rules with ESLint.
 - `npm run build` type-checks and creates the production bundle in `dist/`.
 
-Local development requires Zotero with its Local API enabled. Copy `public/config.example.json` to `public/config.json` and provide the local user ID; do not commit personal configuration or library paths.
+Local development requires Zotero with its Local API enabled. Copy `public/config.example.json` to `public/config.json` and provide the local user ID; do not commit personal configuration, library paths, or `.data/` contents. Use Vite dev/preview when annotation persistence is required.
 
 ## Coding Style & Naming Conventions
 

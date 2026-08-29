@@ -4,10 +4,11 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import path from 'path'
 import { serveLocalFiles } from './vite-plugin-serve-local-files'
+import { annotationStore } from './vite-plugin-annotation-store'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss(), serveLocalFiles()],
+  plugins: [react(), tailwindcss(), serveLocalFiles(), annotationStore()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

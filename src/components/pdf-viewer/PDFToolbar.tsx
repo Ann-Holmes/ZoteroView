@@ -8,8 +8,14 @@ import {
   PanelLeft,
   LayoutList,
   LayoutGrid,
+  Download,
+  Highlighter,
+  Underline,
+  MessageSquareText,
+  MousePointer2,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import type { PdfAnnotationType } from '@/api/types'
 
 export type ViewMode = 'single' | 'scroll'
 
@@ -25,6 +31,10 @@ interface PDFToolbarProps {
   sidebarOpen: boolean
   onToggleSidebar: () => void
   onViewModeChange: (mode: ViewMode) => void
+  annotationTool: PdfAnnotationType | null
+  onAnnotationToolChange: (tool: PdfAnnotationType | null) => void
+  onDownload: () => void
+  isDownloading: boolean
 }
 
 export function PDFToolbar({
@@ -39,6 +49,10 @@ export function PDFToolbar({
   sidebarOpen,
   onToggleSidebar,
   onViewModeChange,
+  annotationTool,
+  onAnnotationToolChange,
+  onDownload,
+  isDownloading,
 }: PDFToolbarProps) {
   return (
     <div className="flex items-center gap-1 h-10 px-3 border-b border-border bg-background flex-shrink-0">
@@ -61,6 +75,39 @@ export function PDFToolbar({
         ) : (
           <LayoutGrid className="h-4 w-4" />
         )}
+      </Button>
+      <div className="w-px h-5 bg-border mx-1" />
+      <Button
+        variant={annotationTool === null ? 'secondary' : 'ghost'}
+        size="icon"
+        onClick={() => onAnnotationToolChange(null)}
+        title="Selection tool"
+      >
+        <MousePointer2 className="h-4 w-4" />
+      </Button>
+      <Button
+        variant={annotationTool === 'highlight' ? 'secondary' : 'ghost'}
+        size="icon"
+        onClick={() => onAnnotationToolChange('highlight')}
+        title="Highlight selected text"
+      >
+        <Highlighter className="h-4 w-4" />
+      </Button>
+      <Button
+        variant={annotationTool === 'underline' ? 'secondary' : 'ghost'}
+        size="icon"
+        onClick={() => onAnnotationToolChange('underline')}
+        title="Underline selected text"
+      >
+        <Underline className="h-4 w-4" />
+      </Button>
+      <Button
+        variant={annotationTool === 'comment' ? 'secondary' : 'ghost'}
+        size="icon"
+        onClick={() => onAnnotationToolChange('comment')}
+        title="Comment on selected text"
+      >
+        <MessageSquareText className="h-4 w-4" />
       </Button>
       <div className="flex-1" />
       <Button
@@ -91,6 +138,16 @@ export function PDFToolbar({
       </span>
       <Button variant="ghost" size="icon" onClick={onZoomIn} title="Zoom in">
         <ZoomIn className="h-4 w-4" />
+      </Button>
+      <div className="w-px h-5 bg-border mx-1" />
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={onDownload}
+        disabled={isDownloading}
+        title="Download PDF"
+      >
+        <Download className="h-4 w-4" />
       </Button>
     </div>
   )

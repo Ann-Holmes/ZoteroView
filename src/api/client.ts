@@ -1,4 +1,10 @@
-import type { ZoteroCollection, ZoteroItem, ZoteroConfig } from './types'
+import type {
+  NewPdfAnnotation,
+  PdfAnnotation,
+  ZoteroCollection,
+  ZoteroConfig,
+  ZoteroItem,
+} from './types'
 
 export function createZoteroClient(config: ZoteroConfig) {
   const { apiBase, userId } = config
@@ -9,6 +15,18 @@ export function createZoteroClient(config: ZoteroConfig) {
       headers: { 'Zotero-Allowed-Request': 'true' },
     })
     if (!res.ok) throw new Error(`Zotero API error: ${res.status} ${res.statusText}`)
+    return res.json()
+  }
+
+  async function annotationFetch<T>(path: string, init?: RequestInit): Promise<T> {
+    const res = await fetch(`/annotations${path}`, {
+      ...init,
+      headers: {
+        'Content-Type': 'application/json',
+        ...init?.headers,
+      },
+    })
+    if (!res.ok) throw new Error(`Annotation API error: ${res.status} ${res.statusText}`)
     return res.json()
   }
 
@@ -53,6 +71,29 @@ export function createZoteroClient(config: ZoteroConfig) {
         headers: { 'Zotero-Allowed-Request': 'true' },
       })
       return res.json()
+    },
+
+    async getAnnotations(itemKey: string): Promise<PdfAnnotation[]> {
+      return annotationFetch<PdfAnnotation[]>(`?itemKey=${encodeURIComponent(itemKey)}`)
+    },
+
+    async createAnnotation(annotation: NewPdfAnnotation): Promise<PdfAnnotation> {
+      return annotationFetch<PdfAnnotation>('', {
+        method: 'POST',
+        body: JSON.stringify(annotation),
+      })
+    },
+
+    async deleteAnnotation(annotationId: string): Promise<{ deleted: boolean }> {
+      return annotationFetch<{ deleted: boolean }>(`/${encodeURIComponent(annotationId)}`, {
+        method: 'DELETE',
+      })
+    },
+
+    async getLocalFile(fileUrl: string): Promise<ArrayBuffer> {
+      const res = await fetch(fileUrl)
+      if (!res.ok) throw new Error(`File download error: ${res.status} ${res.statusText}`)
+      return res.arrayBuffer()
     },
   }
 }

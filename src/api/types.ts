@@ -60,3 +60,25 @@ export interface ZoteroConfig {
   apiBase: string
   userId: string
 }
+
+export type PdfAnnotationType = 'highlight' | 'underline' | 'comment'
+
+export interface PdfAnnotationRect {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+export interface PdfAnnotation {
+  id: string
+  itemKey: string
+  pageNumber: number
+  type: PdfAnnotationType
+  rects: PdfAnnotationRect[]
+  selectedText: string
+  comment?: string
+  createdAt: string
+}
+
+export type NewPdfAnnotation = Omit<PdfAnnotation, 'id' | 'createdAt'>

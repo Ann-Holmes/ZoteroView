@@ -25,17 +25,20 @@ Remove the "Co-Authored-By" line from commits.
 
 ### What this is
 
-A read-only web frontend for browsing a local Zotero library via the [Zotero Local Web API](https://www.zotero.org/support/dev/local_api) (`localhost:23119`). Pure frontend — no backend server, no database.
+A web frontend for browsing a local Zotero library via the [Zotero Local Web API](https://www.zotero.org/support/dev/local_api) (`localhost:23119`). Zotero data remains read-only; Vite middleware provides local PDF files and a writable JSON annotation service.
 
 ### Runtime requirements
 
 - Zotero desktop client must be running with the Local API enabled
 - `public/config.json` must contain `{ "apiBase": "/api", "userId": "<your user ID>" }`
 - The Vite dev server proxies `/api` requests to Zotero and injects the required `Zotero-Allowed-Request: true` header
+- PDF annotations are stored in `.data/annotations.json`; this untracked file is shared by all visitors of the local server
 
 ### Key architectural decisions
 
 **Zotero Local API is metadata-only** — it does not serve file binaries. To display PDFs, a custom Vite plugin (`vite-plugin-serve-local-files.ts`) serves files from disk. The API returns `links.enclosure.href` as `file:///C:/...` URLs; the plugin converts Windows paths to WSL paths (`/mnt/c/...`) and streams the file to the browser.
+
+**Annotations are app-owned** — `vite-plugin-annotation-store.ts` exposes `/annotations` and persists normalized page rectangles, selected text, and comments to `.data/annotations.json` using serialized atomic writes. They are not written into Zotero or embedded into PDF files. Use `npm run dev` or `npm run preview`; a static-only server cannot handle annotation writes.
 
 **UI components use `@base-ui/react`** (not Radix UI). This matters because base-ui's `Tabs.Panel` unmounts inactive panels rather than hiding them — don't use `data-[state=active]` variants.
 

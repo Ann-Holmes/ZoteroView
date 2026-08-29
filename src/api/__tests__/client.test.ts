@@ -84,4 +84,69 @@ describe('createZoteroClient', () => {
     )
     expect(result).toEqual(mockChildren)
   })
+
+  it('fetches PDF annotations from the local annotation service', async () => {
+    const mockAnnotations = [{ id: 'annotation-1', itemKey: 'XYZ', pageNumber: 2 }]
+    ;(global.fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      ok: true,
+      json: () => Promise.resolve(mockAnnotations),
+    })
+
+    const client = createZoteroClient({ apiBase: '/api', userId: '12345' })
+    const result = await client.getAnnotations('XYZ')
+
+    expect(global.fetch).toHaveBeenCalledWith(
+      '/annotations?itemKey=XYZ',
+      expect.objectContaining({
+        headers: expect.objectContaining({ 'Content-Type': 'application/json' }),
+      }),
+    )
+    expect(result).toEqual(mockAnnotations)
+  })
+
+  it('creates and deletes PDF annotations', async () => {
+    const annotation = {
+      itemKey: 'XYZ',
+      pageNumber: 1,
+      type: 'highlight' as const,
+      rects: [{ x: 0.1, y: 0.2, width: 0.3, height: 0.04 }],
+      selectedText: 'Selected text',
+    }
+    ;(global.fetch as ReturnType<typeof vi.fn>)
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve({ ...annotation, id: 'annotation-1', createdAt: '2026-08-29' }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve({ deleted: true }),
+      })
+
+    const client = createZoteroClient({ apiBase: '/api', userId: '12345' })
+    await client.createAnnotation(annotation)
+    await client.deleteAnnotation('annotation-1')
+
+    expect(global.fetch).toHaveBeenNthCalledWith(
+      1,
+      '/annotations',
+      expect.objectContaining({ method: 'POST', body: JSON.stringify(annotation) }),
+    )
+    expect(global.fetch).toHaveBeenNthCalledWith(
+      2,
+      '/annotations/annotation-1',
+      expect.objectContaining({ method: 'DELETE' }),
+    )
+  })
+
+  it('downloads local file data', async () => {
+    const buffer = new ArrayBuffer(4)
+    ;(global.fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      ok: true,
+      arrayBuffer: () => Promise.resolve(buffer),
+    })
+
+    const client = createZoteroClient({ apiBase: '/api', userId: '12345' })
+    await expect(client.getLocalFile('/local-file/example.pdf')).resolves.toBe(buffer)
+    expect(global.fetch).toHaveBeenCalledWith('/local-file/example.pdf')
+  })
 })

@@ -26,3 +26,6 @@ dist-ssr
 
 .playwright-cli/
 .sisyphus/
+
+# Local server data
+.data/

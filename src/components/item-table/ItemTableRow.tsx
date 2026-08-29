@@ -3,14 +3,23 @@ import type { ZoteroItem } from '@/api/types'
 import type { ColumnDef } from '@/hooks/use-column-config'
 import { getCellValue } from '@/lib/format'
 import { useSelectedItem } from '@/context/SelectionContext'
+import { Checkbox } from '@/components/ui/checkbox'
 
 interface ItemTableRowProps {
   item: ZoteroItem
   columns: ColumnDef[]
   onDoubleClick: () => void
+  checked: boolean
+  onCheckedChange: (checked: boolean) => void
 }
 
-export function ItemTableRow({ item, columns, onDoubleClick }: ItemTableRowProps) {
+export function ItemTableRow({
+  item,
+  columns,
+  onDoubleClick,
+  checked,
+  onCheckedChange,
+}: ItemTableRowProps) {
   const { selectedItemKey, setSelectedItemKey } = useSelectedItem()
   const isSelected = selectedItemKey === item.key
 
@@ -23,6 +32,17 @@ export function ItemTableRow({ item, columns, onDoubleClick }: ItemTableRowProps
       onClick={() => setSelectedItemKey(item.key)}
       onDoubleClick={onDoubleClick}
     >
+      <td
+        className="w-10 px-3 py-1.5"
+        onClick={(event) => event.stopPropagation()}
+        onDoubleClick={(event) => event.stopPropagation()}
+      >
+        <Checkbox
+          checked={checked}
+          onCheckedChange={onCheckedChange}
+          aria-label={`Select ${item.data.title || 'item'}`}
+        />
+      </td>
       {columns.map((col) => (
         <td
           key={col.key}

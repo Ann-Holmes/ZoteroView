@@ -26,8 +26,10 @@ Open http://localhost:5173 in your browser.
 
 - **Collection tree** — mirrors Zotero's folder hierarchy
 - **Item table** — configurable columns, click to view details, double-click to open PDF
+- **Batch PDF export** — select multiple items and download their PDF attachments as one ZIP archive
 - **Detail panel** — full metadata display with collapsible abstract
 - **PDF viewer** — single page and continuous scroll modes, outline and thumbnail sidebar, keyboard shortcuts, resizable sidebar
+- **PDF annotations** — highlight, underline, and comment on selected text with server-side persistence
 
 ## Keyboard Shortcuts (PDF Viewer)
 
@@ -49,6 +51,8 @@ Zotero View communicates with the Zotero Local API at `localhost:23119`. The Vit
 
 Since the Local API only provides metadata (not file content), a custom Vite plugin (`vite-plugin-serve-local-files.ts`) serves PDF files directly from disk. It reads `file:///` paths from the API response and converts Windows paths to WSL paths automatically.
 
+Annotations are stored by the local server in `.data/annotations.json`. The file is created automatically, is excluded from Git, and is shared by all visitors of that server. Annotation data is separate from Zotero and does not modify the original PDF.
+
 ## Configuration
 
 `public/config.json`:
@@ -66,3 +70,5 @@ Since the Local API only provides metadata (not file content), a custom Vite plu
 npm run build
 npm run preview
 ```
+
+Use the Vite preview server when annotations are required: its middleware serves local PDFs and the writable annotation API. A static file server alone cannot persist annotations.

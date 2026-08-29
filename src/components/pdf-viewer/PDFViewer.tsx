@@ -1,12 +1,16 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
-import { Document, Page, pdfjs } from 'react-pdf'
+import { Document, pdfjs } from 'react-pdf'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { PDFToolbar } from './PDFToolbar'
 import type { ViewMode } from './PDFToolbar'
 import { PDFSidebar } from './PDFSidebar'
+import { PDFPage } from './PDFPage'
+import { usePdfAnnotations } from './use-pdf-annotations'
 import { useZoteroClient } from '@/context/ZoteroContext'
 import { zoteroFilePathToLocal } from '@/lib/format'
+import { downloadPdf } from '@/lib/pdf-export'
+import type { PdfAnnotationType } from '@/api/types'
 import 'react-pdf/dist/Page/AnnotationLayer.css'
 import 'react-pdf/dist/Page/TextLayer.css'
 
@@ -29,6 +33,9 @@ export function PDFViewer() {
   const [scale, setScale] = useState(1.0)
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [viewMode, setViewMode] = useState<ViewMode>('scroll')
+  const [annotationTool, setAnnotationTool] = useState<PdfAnnotationType | null>(null)
+  const [isDownloading, setIsDownloading] = useState(false)
+  const [downloadError, setDownloadError] = useState<string | null>(null)
   const [sidebarWidth, setSidebarWidth] = useState(() => {
     const saved = localStorage.getItem('pdf-sidebar-width')
     return saved ? Number(saved) : DEFAULT_SIDEBAR_WIDTH
@@ -37,6 +44,12 @@ export function PDFViewer() {
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const pageRefs = useRef<Map<number, HTMLDivElement>>(new Map())
   const isResizing = useRef(false)
+  const {
+    annotations,
+    error: annotationError,
+    createAnnotation,
+    deleteAnnotation,
+  } = usePdfAnnotations(itemKey)
 
   // Persist sidebar width
   useEffect(() => {
@@ -64,15 +77,31 @@ export function PDFViewer() {
   }, [item])
 
   // Get PDF file URL from attachment's enclosure link
-  const pdfFileUrl = useMemo(() => {
+  const pdfAttachment = useMemo(() => {
     if (!children) return null
-    const pdfAttachment = children.find(
+    return children.find(
       (c) => c.data.contentType === 'application/pdf',
-    )
-    if (!pdfAttachment?.links?.enclosure?.href) return null
-    const fileHref = pdfAttachment.links.enclosure.href
-    return zoteroFilePathToLocal(fileHref)
+    ) ?? null
   }, [children])
+
+  const pdfFileUrl = pdfAttachment?.links?.enclosure?.href
+    ? zoteroFilePathToLocal(pdfAttachment.links.enclosure.href)
+    : null
+
+  async function handleDownload() {
+    if (!pdfFileUrl) return
+    setIsDownloading(true)
+    setDownloadError(null)
+    try {
+      const fallbackTitle = item?.data.title || 'document'
+      const filename = String(pdfAttachment?.data.filename || `${fallbackTitle}.pdf`)
+      await downloadPdf(client, pdfFileUrl, filename)
+    } catch (error) {
+      setDownloadError(error instanceof Error ? error.message : 'PDF download failed')
+    } finally {
+      setIsDownloading(false)
+    }
+  }
 
   // Track current page during continuous scroll
   const handleScroll = useCallback(() => {
@@ -198,7 +227,16 @@ export function PDFViewer() {
         sidebarOpen={sidebarOpen}
         onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
         onViewModeChange={setViewMode}
+        annotationTool={annotationTool}
+        onAnnotationToolChange={setAnnotationTool}
+        onDownload={() => void handleDownload()}
+        isDownloading={isDownloading}
       />
+      {(annotationError || downloadError) && (
+        <div className="border-b border-destructive/20 bg-destructive/10 px-3 py-1 text-xs text-destructive">
+          {downloadError || 'Annotations could not be loaded or saved'}
+        </div>
+      )}
       <div className="flex flex-1 overflow-hidden min-h-0">
         {sidebarOpen && (
           <>
@@ -207,6 +245,8 @@ export function PDFViewer() {
               currentPage={currentPage}
               onPageChange={handlePageChange}
               width={sidebarWidth}
+              annotations={annotations}
+              onDeleteAnnotation={(annotationId) => void deleteAnnotation(annotationId)}
             />
             <div
               className="w-1 cursor-col-resize hover:bg-primary/20 active:bg-primary/30 flex-shrink-0"
@@ -229,7 +269,14 @@ export function PDFViewer() {
                       if (el) pageRefs.current.set(pageNum, el)
                     }}
                   >
-                    <Page pageNumber={pageNum} scale={scale} />
+                    <PDFPage
+                      itemKey={itemKey!}
+                      pageNumber={pageNum}
+                      scale={scale}
+                      tool={annotationTool}
+                      annotations={annotations}
+                      onCreateAnnotation={createAnnotation}
+                    />
                   </div>
                 ))}
               </Document>
@@ -238,7 +285,14 @@ export function PDFViewer() {
         ) : (
           <div className="flex-1 overflow-auto flex items-center justify-center p-4 bg-muted/30">
             <Document file={pdfFileUrl} onLoadSuccess={({ numPages }) => setNumPages(numPages)}>
-              <Page pageNumber={currentPage} scale={scale} />
+              <PDFPage
+                itemKey={itemKey!}
+                pageNumber={currentPage}
+                scale={scale}
+                tool={annotationTool}
+                annotations={annotations}
+                onCreateAnnotation={createAnnotation}
+              />
             </Document>
           </div>
         )}
