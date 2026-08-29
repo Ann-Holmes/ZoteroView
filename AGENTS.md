@@ -1,97 +1,30 @@
-# Zotero View — Agent Knowledge Base
+# Repository Guidelines
 
-**Generated:** 2026-05-07
-**Commit:** c4c6636
-**Branch:** main
+## Project Structure & Module Organization
 
-## OVERVIEW
+Zotero View is a read-only React 19 SPA that accesses the Zotero Local Web API through Vite. Application code lives in `src/`: API types and the client are in `src/api/`, shared state in `src/context/`, reusable hooks in `src/hooks/`, utilities in `src/lib/`, and feature-oriented UI in `src/components/<feature>/`. Generated shadcn components are under `src/components/ui/`; regenerate them with the shadcn CLI instead of editing them manually. Static configuration examples belong in `public/`, design notes in `docs/plans/`, and API tests in `src/api/__tests__/`. Read `CLAUDE.md` before architectural changes.
 
-Read-only React SPA for browsing a local Zotero library. Pure frontend — no backend, no database. Communicates with Zotero Local Web API at `localhost:23119` via Vite proxy.
+## Build, Test, and Development Commands
 
-**Stack:** React 19, TypeScript 5.8, Vite 6, Tailwind CSS v4, shadcn/ui (base-ui primitives), TanStack Query v5, react-pdf, React Router v7, Vitest.
+- `npm run dev` starts Vite and proxies `/api` to Zotero at `localhost:23119`.
+- `npx tsc --noEmit` performs strict TypeScript checking.
+- `npx vitest run` runs the complete test suite once.
+- `npx vitest run src/api/__tests__/client.test.ts` runs the API client tests.
+- `npm run lint` checks TypeScript and React rules with ESLint.
+- `npm run build` type-checks and creates the production bundle in `dist/`.
 
-## STRUCTURE
+Local development requires Zotero with its Local API enabled. Copy `public/config.example.json` to `public/config.json` and provide the local user ID; do not commit personal configuration or library paths.
 
-```
-.
-├── src/
-│   ├── api/              # API client + types + tests
-│   ├── components/
-│   │   ├── ui/           # shadcn/ui base components (12 files, auto-generated)
-│   │   ├── layout/       # AppLayout (3-panel) + Toolbar
-│   │   ├── collection-tree/  # Recursive tree + use-collections hook
-│   │   ├── item-table/   # Configurable table + use-items hook
-│   │   ├── detail-panel/ # Metadata display + Attachment/Creator/Tag lists
-│   │   └── pdf-viewer/   # PDF renderer + PDFToolbar + PDFSidebar
-│   ├── context/          # ZoteroClient + Selection (6-split contexts)
-│   ├── hooks/            # use-zotero-config, use-column-config
-│   └── lib/              # cn() helper + format utilities
-├── docs/plans/           # Design documents
-├── CLAUDE.md             # Deep architecture doc — READ FIRST
-├── vite-plugin-serve-local-files.ts  # Custom Vite plugin for file:// paths
-└── public/config.example.json
-```
+## Coding Style & Naming Conventions
 
-**Routing:** `/` → 3-panel layout, `/pdf/:itemKey` → fullscreen PDF viewer.
+Use TypeScript/TSX with two-space indentation, single quotes, and no semicolons, matching existing files. Components use PascalCase filenames (`ItemTable.tsx`); hooks use kebab-case filenames and `use...` exports (`use-items.ts`). Prefer named exports and the `@/` alias for `src/` imports. Use Tailwind CSS utilities, `cn()` for class merging, and Lucide icons.
 
-## WHERE TO LOOK
+Fetch server data only through `useZoteroClient()` and TanStack Query. Keep UI state in React Context and preferences in `localStorage`. Do not introduce `@tanstack/react-table`; retain the manual table implementation. Add `min-h-0` to flex children containing scrollable content.
 
-| Task | Location | Notes |
-|------|----------|-------|
-| Add API endpoint | `src/api/client.ts` | Factory returns object of methods |
-| Add API type | `src/api/types.ts` | ZoteroItem, ZoteroCollection, etc. |
-| Add state/context | `src/context/` | Split contexts pattern — see SelectionContext |
-| Add custom hook | `src/hooks/` | |
-| Add UI component (shadcn) | `src/components/ui/` | Use shadcn CLI: `npx shadcn@latest add` |
-| Add feature component | `src/components/<feature>/` | Each feature is a subdirectory |
-| Modify layout | `src/components/layout/AppLayout.tsx` | |
-| Modify table columns | `src/hooks/use-column-config.ts` | localStorage-backed |
-| Add table column | `src/lib/format.ts` getCellValue() switch | |
-| Modify PDF viewer | `src/components/pdf-viewer/` | react-pdf based |
-| Modify collection tree | `src/components/collection-tree/` | Uses TanStack Query |
-| Find test | `src/api/__tests__/client.test.ts` | Only test file |
-| Vite plugin changes | `vite-plugin-serve-local-files.ts` | Serves local PDF/images |
-| Vite proxy config | `vite.config.ts` | `/api` → `localhost:23119` |
+## Testing Guidelines
 
-## CONVENTIONS
+Tests use Vitest, happy-dom, and Testing Library. Name tests `*.test.ts` or `*.test.tsx`, colocated in a feature’s `__tests__` directory. Mock network boundaries and assert URLs, headers, and returned data. No coverage threshold is configured; add focused regression tests for API or behavior changes.
 
-- **`@/` path alias** maps to `./src/` (configured in both `tsconfig.app.json` and `vite.config.ts`)
-- **Strict TypeScript**: `strict: true`, `noUnusedLocals`, `noUnusedParameters`, `verbatimModuleSyntax`
-- **Component files**: `.tsx` for React components, `.ts` for hooks/utils/types
-- **Component organization**: one subdirectory per feature under `src/components/<feature>/`
-- **Export pattern**: named exports only (enforced by `react-refresh/only-export-components` ESLint rule)
-- **CSR only**: no RSC, no SSR. `"rsc": false` in components.json, `jsx: "react-jsx"` in tsconfig
-- **Data fetching**: ALWAYS via TanStack Query `useQuery`. NEVER raw `fetch` in components.
-- **State**: React Context for UI state, TanStack Query for server state. localStorage for user prefs (column config, sidebar width)
-- **CSS**: Tailwind v4 utility classes. `min-h-0` on flex children containing scrollable content (CSS layout pitfall)
-- **Class merging**: `cn()` from `@/lib/utils` (clsx + tailwind-merge)
-- **Icons**: Lucide React only
+## Commit & Pull Request Guidelines
 
-## ANTI-PATTERNS (THIS PROJECT)
-
-- **DO NOT use `@tanstack/react-table`** — causes app freeze on collection switch. Use manual `<table>` + `useMemo` sorting + mousedown column resize.
-- **DO NOT use Radix `ScrollArea` for centered content** — its Viewport wrapper breaks `flex items-center justify-center`. Use plain `<div className="overflow-auto ...">`.
-- **DO NOT use `data-[state=active]` CSS variants on base-ui Tabs.Panel** — base-ui unmounts inactive panels (unlike Radix which hides them).
-- **DO NOT raw `fetch()` in components** — use the ZoteroClient via `useZoteroClient()` + TanStack Query.
-- **Do not edit `src/components/ui/*` files by hand** — use shadcn CLI to regenerate.
-
-## COMMANDS
-
-```bash
-npm run dev          # Vite dev server (proxies /api → Zotero)
-npx tsc --noEmit     # Type check
-npx vitest run       # All tests
-npx vitest run src/api/__tests__/client.test.ts  # Single test file
-npm run build        # tsc + vite build
-npm run lint         # ESLint
-```
-
-## NOTES
-
-- **Zotero must be running** with Local API enabled. The app is useless without it.
-- **PDFs served via custom Vite plugin** — the Zotero API returns `file:///` paths; the plugin converts to WSL paths and streams files from disk.
-- **6-split SelectionContext** pattern — selectedCollection, selectedItemKey, and expandedCollections each have separate read/write contexts to prevent re-render cascades. Use `useSelectedCollection()`, `useSelectedItem()`, `useExpandedCollections()` hooks.
-- **`refetchOnWindowFocus: true`** on QueryClient — switching from Zotero back to browser triggers auto-refresh.
-- **Test environment**: `happy-dom` via Vitest. Setup in `src/test-setup.ts`.
-- **Column visibility** persists in localStorage via `use-column-config.ts`.
-- **Only one test file** exists: `src/api/__tests__/client.test.ts`.
+Follow the established format: `<emoji> <type>(<scope>): <description>`, for example `✨ feat(pdf): add page rotation`. Common types are `feat`, `fix`, `refactor`, `style`, `ci`, `docs`, `chore`, and `init`. Keep commits focused and omit `Co-Authored-By` trailers. Pull requests should explain the change and validation performed, link related issues, and include screenshots for visible UI changes.
