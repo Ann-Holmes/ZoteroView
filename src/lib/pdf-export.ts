@@ -2,7 +2,6 @@ import { zip } from 'fflate'
 import type { QueryClient } from '@tanstack/react-query'
 import type { ZoteroClient } from '@/api/client'
 import type { ZoteroItem } from '@/api/types'
-import { zoteroFilePathToLocal } from '@/lib/format'
 
 interface PdfExportProgress {
   completed: number
@@ -56,10 +55,10 @@ export function saveBlob(blob: Blob, filename: string) {
 
 export async function downloadPdf(
   client: ZoteroClient,
-  fileUrl: string,
+  attachmentKey: string,
   filename: string,
 ) {
-  const buffer = await client.getLocalFile(fileUrl)
+  const buffer = await client.getPdfFile(attachmentKey)
   saveBlob(new Blob([buffer], { type: 'application/pdf' }), sanitizeFilename(filename))
 }
 
@@ -93,12 +92,11 @@ export async function exportPdfArchive(
   onProgress?.({ completed: 0, total: attachments.length })
 
   for (const [index, { attachment, parent }] of attachments.entries()) {
-    const fileHref = attachment.links!.enclosure!.href
     const sourceName = String(attachment.data.filename || attachment.data.title || 'attachment.pdf')
     const pdfName = sourceName.toLowerCase().endsWith('.pdf') ? sourceName : `${sourceName}.pdf`
     const parentTitle = sanitizeFilename(parent.data.title || 'Untitled')
     const filename = uniqueFilename(`${parentTitle} - ${sanitizeFilename(pdfName)}`, usedNames)
-    const buffer = await client.getLocalFile(zoteroFilePathToLocal(fileHref))
+    const buffer = await client.getPdfFile(attachment.key)
     archiveFiles[filename] = new Uint8Array(buffer)
     onProgress?.({ completed: index + 1, total: attachments.length })
   }

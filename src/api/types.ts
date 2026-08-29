@@ -78,6 +78,7 @@ export interface PdfAnnotation {
   rects: PdfAnnotationRect[]
   selectedText: string
   comment?: string
+  author?: string
   createdAt: string
 }
 

@@ -5,27 +5,19 @@ import tailwindcss from '@tailwindcss/vite'
 import path from 'path'
 import { serveLocalFiles } from './vite-plugin-serve-local-files'
 import { annotationStore } from './vite-plugin-annotation-store'
+import { secureZoteroApi } from './vite-plugin-secure-api'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss(), serveLocalFiles(), annotationStore()],
+  plugins: [react(), tailwindcss(), secureZoteroApi(), serveLocalFiles(), annotationStore()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
     },
   },
   server: {
-    proxy: {
-      '/api': {
-        target: 'http://localhost:23119',
-        changeOrigin: true,
-        configure: (proxy) => {
-          proxy.on('proxyReq', (proxyReq) => {
-            proxyReq.setHeader('Zotero-Allowed-Request', 'true')
-          })
-        },
-      },
-    },
+    host: '127.0.0.1',
+    allowedHosts: ['localhost'],
   },
   test: {
     globals: true,

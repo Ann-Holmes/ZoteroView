@@ -1,0 +1,17 @@
+serverAddr = "your-public-server.example.com"
+serverPort = 7000
+
+auth.method = "token"
+auth.tokenSource.type = "file"
+auth.tokenSource.file.path = "/etc/frp/zotero-view-token"
+
+transport.tls.enable = true
+
+[[proxies]]
+name = "zotero-view"
+type = "tcp"
+localIP = "127.0.0.1"
+localPort = 6056
+remotePort = 6056
+transport.bandwidthLimit = "20MB"
+transport.bandwidthLimitMode = "server"

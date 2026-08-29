@@ -5,7 +5,7 @@ A read-only web app for browsing a local Zotero library via the [Zotero Local We
 ## Prerequisites
 
 - [Zotero](https://www.zotero.org/) desktop client running with the Local API enabled
-- Node.js 18+
+- Node.js 20.19+ or 22.13+
 
 ## Getting Started
 
@@ -16,6 +16,10 @@ npm install
 cp public/config.example.json public/config.json
 # Edit public/config.json and set your userId
 # Find it at: Zotero menu → Settings → Advanced → "Local API user ID"
+
+# Configure server-only PDF roots and local persistence
+cp server.config.example.json server.config.json
+# Set userId and allowedPdfRoots to your Zotero data directory's storage folder
 
 npm run dev
 ```
@@ -47,9 +51,9 @@ React 19, TypeScript, Vite, Tailwind CSS v4, shadcn/ui (base-ui), TanStack Query
 
 ## How It Works
 
-Zotero View communicates with the Zotero Local API at `localhost:23119`. The Vite dev server proxies `/api` requests and injects the required `Zotero-Allowed-Request` header.
+Zotero View communicates with the Zotero Local API at `localhost:23119`. Local middleware forwards only the read endpoints needed by the app and removes filesystem paths from responses.
 
-Since the Local API only provides metadata (not file content), a custom Vite plugin (`vite-plugin-serve-local-files.ts`) serves PDF files directly from disk. It reads `file:///` paths from the API response and converts Windows paths to WSL paths automatically.
+The browser requests PDFs by opaque Zotero attachment key. The server looks up the attachment through Zotero, resolves the canonical file path, and serves it only when it is a `.pdf` inside an `allowedPdfRoots` directory. Local filesystem paths are removed from proxied API responses.
 
 Annotations are stored by the local server in `.data/annotations.json`. The file is created automatically, is excluded from Git, and is shared by all visitors of that server. Annotation data is separate from Zotero and does not modify the original PDF.
 
@@ -68,7 +72,11 @@ Annotations are stored by the local server in `.data/annotations.json`. The file
 
 ```bash
 npm run build
-npm run preview
+npm run serve
 ```
 
-Use the Vite preview server when annotations are required: its middleware serves local PDFs and the writable annotation API. A static file server alone cannot persist annotations.
+`npm run serve` starts the production server on the loopback address configured in `server.config.json`. It requires an HTTPS `publicOrigin`, a proxy token of at least 32 characters, and at least one PDF storage root. Never expose `npm run dev`, `npm run preview`, or the production server port directly to the internet.
+
+For an FRP + OpenResty deployment, start from `deploy/frps.toml.example`, `deploy/frpc.toml.example`, and `deploy/openresty-zotero-view.conf.example`. Keep the FRP proxy port bound to `127.0.0.1`, use TLS and token-file authentication between FRP peers, and expose only HTTPS OpenResty with Basic Auth. The OpenResty proxy token must exactly match `server.config.json`.
+
+See `docs/security-deployment.md` for the complete deployment checklist and secret-generation commands.

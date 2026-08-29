@@ -2,18 +2,19 @@
 
 ## Project Structure & Module Organization
 
-Zotero View is a React 19 SPA that accesses the Zotero Local Web API through Vite. Vite middleware serves local PDFs and persists annotations to `.data/annotations.json`. Application code lives in `src/`: API types and the client are in `src/api/`, shared state in `src/context/`, reusable hooks in `src/hooks/`, utilities in `src/lib/`, and feature-oriented UI in `src/components/<feature>/`. Generated shadcn components are under `src/components/ui/`; regenerate them with the shadcn CLI instead of editing them manually. Static configuration examples belong in `public/`, design notes in `docs/plans/`, and API tests in `src/api/__tests__/`. Read `CLAUDE.md` before architectural changes.
+Zotero View is a React SPA with a loopback-only server in `server/`. It exposes a read-only Zotero API allowlist, resolves PDFs by attachment key, and persists annotations. Code lives in `src/`: API code in `src/api/`, state in `src/context/`, hooks in `src/hooks/`, utilities in `src/lib/`, and UI in `src/components/<feature>/`. Regenerate `src/components/ui/` with shadcn instead of editing it. Deployment examples live in `deploy/`, design notes in `docs/plans/`, and tests in `__tests__/`. Read `CLAUDE.md` before architectural changes.
 
 ## Build, Test, and Development Commands
 
-- `npm run dev` starts Vite and proxies `/api` to Zotero at `localhost:23119`.
+- `npm run dev` starts Vite with allowlisted Zotero middleware.
 - `npx tsc --noEmit` performs strict TypeScript checking.
 - `npx vitest run` runs the complete test suite once.
 - `npx vitest run src/api/__tests__/client.test.ts` runs the API client tests.
 - `npm run lint` checks TypeScript and React rules with ESLint.
-- `npm run build` type-checks and creates the production bundle in `dist/`.
+- `npm run build` creates frontend and production server bundles.
+- `npm run serve` starts the hardened production server on loopback.
 
-Local development requires Zotero with its Local API enabled. Copy `public/config.example.json` to `public/config.json` and provide the local user ID; do not commit personal configuration, library paths, or `.data/` contents. Use Vite dev/preview when annotation persistence is required.
+Local development requires Zotero with its Local API enabled. Copy both config examples and set the user ID and storage roots. Never expose Vite through FRP; use `npm run serve` behind an authenticated HTTPS proxy. Do not commit configs, paths, tokens, or `.data/`.
 
 ## Coding Style & Naming Conventions
 

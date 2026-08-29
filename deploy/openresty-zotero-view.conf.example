@@ -1,0 +1,41 @@
+# Place limit zones in the http {} block.
+limit_req_zone $binary_remote_addr zone=zotero_view_requests:10m rate=10r/s;
+limit_conn_zone $binary_remote_addr zone=zotero_view_connections:10m;
+
+server {
+    listen 443 ssl;
+    server_name zotero.example.com;
+
+    ssl_certificate /etc/letsencrypt/live/zotero.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/zotero.example.com/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    auth_basic "Zotero View";
+    auth_basic_user_file /etc/openresty/zotero-view.htpasswd;
+
+    client_max_body_size 128k;
+    limit_req zone=zotero_view_requests burst=30 nodelay;
+    limit_conn zotero_view_connections 10;
+
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
+    location / {
+        proxy_pass http://127.0.0.1:6056;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header Authorization "";
+        proxy_set_header X-Zotero-View-Token "replace-with-the-server-config-proxy-token";
+        proxy_set_header X-Authenticated-User $remote_user;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_connect_timeout 10s;
+        proxy_read_timeout 120s;
+        proxy_send_timeout 30s;
+    }
+}
+
+server {
+    listen 80;
+    server_name zotero.example.com;
+    return 301 https://$host$request_uri;
+}

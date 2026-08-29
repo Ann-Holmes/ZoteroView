@@ -8,7 +8,6 @@ import { PDFSidebar } from './PDFSidebar'
 import { PDFPage } from './PDFPage'
 import { usePdfAnnotations } from './use-pdf-annotations'
 import { useZoteroClient } from '@/context/ZoteroContext'
-import { zoteroFilePathToLocal } from '@/lib/format'
 import { downloadPdf } from '@/lib/pdf-export'
 import type { PdfAnnotationType } from '@/api/types'
 import 'react-pdf/dist/Page/AnnotationLayer.css'
@@ -84,8 +83,8 @@ export function PDFViewer() {
     ) ?? null
   }, [children])
 
-  const pdfFileUrl = pdfAttachment?.links?.enclosure?.href
-    ? zoteroFilePathToLocal(pdfAttachment.links.enclosure.href)
+  const pdfFileUrl = pdfAttachment
+    ? `/files/${encodeURIComponent(pdfAttachment.key)}`
     : null
 
   async function handleDownload() {
@@ -95,7 +94,7 @@ export function PDFViewer() {
     try {
       const fallbackTitle = item?.data.title || 'document'
       const filename = String(pdfAttachment?.data.filename || `${fallbackTitle}.pdf`)
-      await downloadPdf(client, pdfFileUrl, filename)
+      await downloadPdf(client, pdfAttachment!.key, filename)
     } catch (error) {
       setDownloadError(error instanceof Error ? error.message : 'PDF download failed')
     } finally {

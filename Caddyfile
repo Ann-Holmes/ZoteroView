@@ -1,25 +1,12 @@
-:6056 {
-	root * dist
-
-	handle /api/* {
-		reverse_proxy localhost:23119 {
-			header_up Host localhost:23119
-		}
+{$ZOTERO_VIEW_ADDRESS:https://localhost} {
+	basic_auth {
+		{$ZOTERO_VIEW_BASIC_USER} {$ZOTERO_VIEW_BASIC_PASSWORD_HASH}
 	}
 
-	handle_path /local-file/* {
-		root * /
-		file_server
-	}
-
-	handle {
-		try_files {path} /index.html
-		file_server
-
-		@assets path /assets/*
-		header @assets Cache-Control "public, max-age=31536000, immutable"
-
-		@html path *.html
-		header @html Cache-Control "no-cache, no-store, must-revalidate"
+	reverse_proxy 127.0.0.1:6056 {
+		header_up Authorization ""
+		header_up X-Zotero-View-Token {$ZOTERO_VIEW_PROXY_TOKEN}
+		header_up X-Authenticated-User {http.auth.user.id}
+		header_up X-Forwarded-For {remote_host}
 	}
 }

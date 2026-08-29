@@ -90,8 +90,9 @@ export function createZoteroClient(config: ZoteroConfig) {
       })
     },
 
-    async getLocalFile(fileUrl: string): Promise<ArrayBuffer> {
-      const res = await fetch(fileUrl)
+    async getPdfFile(attachmentKey: string): Promise<ArrayBuffer> {
+      if (!/^[A-Z0-9]{8}$/i.test(attachmentKey)) throw new Error('Invalid PDF attachment key')
+      const res = await fetch(`/files/${encodeURIComponent(attachmentKey)}`)
       if (!res.ok) throw new Error(`File download error: ${res.status} ${res.statusText}`)
       return res.arrayBuffer()
     },

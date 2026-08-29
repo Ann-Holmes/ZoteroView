@@ -1,0 +1,11 @@
+{
+  "host": "127.0.0.1",
+  "port": 6056,
+  "userId": "0",
+  "allowedPdfRoots": [
+    "/mnt/c/Users/your-name/Zotero/storage"
+  ],
+  "publicOrigin": "https://zotero.example.com",
+  "proxyToken": "CHANGE_ME",
+  "dataFile": ".data/annotations.json"
+}

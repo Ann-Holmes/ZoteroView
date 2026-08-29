@@ -138,7 +138,7 @@ describe('createZoteroClient', () => {
     )
   })
 
-  it('downloads local file data', async () => {
+  it('downloads a PDF by attachment key', async () => {
     const buffer = new ArrayBuffer(4)
     ;(global.fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
       ok: true,
@@ -146,7 +146,8 @@ describe('createZoteroClient', () => {
     })
 
     const client = createZoteroClient({ apiBase: '/api', userId: '12345' })
-    await expect(client.getLocalFile('/local-file/example.pdf')).resolves.toBe(buffer)
-    expect(global.fetch).toHaveBeenCalledWith('/local-file/example.pdf')
+    await expect(client.getPdfFile('ABC12345')).resolves.toBe(buffer)
+    expect(global.fetch).toHaveBeenCalledWith('/files/ABC12345')
+    await expect(client.getPdfFile('../secret')).rejects.toThrow('Invalid PDF attachment key')
   })
 })
