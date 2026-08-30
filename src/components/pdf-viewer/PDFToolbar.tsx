@@ -15,7 +15,8 @@ import {
   MousePointer2,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import type { PdfAnnotationType } from '@/api/types'
+import { ANNOTATION_COLORS } from './annotation-style'
+import type { PdfAnnotationColor, PdfAnnotationType } from '@/api/types'
 
 export type ViewMode = 'single' | 'scroll'
 
@@ -33,6 +34,8 @@ interface PDFToolbarProps {
   onViewModeChange: (mode: ViewMode) => void
   annotationTool: PdfAnnotationType | null
   onAnnotationToolChange: (tool: PdfAnnotationType | null) => void
+  annotationColor: PdfAnnotationColor
+  onAnnotationColorChange: (color: PdfAnnotationColor) => void
   onDownload: () => void
   isDownloading: boolean
 }
@@ -51,6 +54,8 @@ export function PDFToolbar({
   onViewModeChange,
   annotationTool,
   onAnnotationToolChange,
+  annotationColor,
+  onAnnotationColorChange,
   onDownload,
   isDownloading,
 }: PDFToolbarProps) {
@@ -81,7 +86,7 @@ export function PDFToolbar({
         variant={annotationTool === null ? 'secondary' : 'ghost'}
         size="icon"
         onClick={() => onAnnotationToolChange(null)}
-        title="Selection tool"
+        title="Select text, then choose an annotation"
       >
         <MousePointer2 className="h-4 w-4" />
       </Button>
@@ -89,7 +94,7 @@ export function PDFToolbar({
         variant={annotationTool === 'highlight' ? 'secondary' : 'ghost'}
         size="icon"
         onClick={() => onAnnotationToolChange('highlight')}
-        title="Highlight selected text"
+        title="Keep highlighting selected text"
       >
         <Highlighter className="h-4 w-4" />
       </Button>
@@ -97,7 +102,7 @@ export function PDFToolbar({
         variant={annotationTool === 'underline' ? 'secondary' : 'ghost'}
         size="icon"
         onClick={() => onAnnotationToolChange('underline')}
-        title="Underline selected text"
+        title="Keep underlining selected text"
       >
         <Underline className="h-4 w-4" />
       </Button>
@@ -105,10 +110,27 @@ export function PDFToolbar({
         variant={annotationTool === 'comment' ? 'secondary' : 'ghost'}
         size="icon"
         onClick={() => onAnnotationToolChange('comment')}
-        title="Comment on selected text"
+        title="Add comments to selected text"
       >
         <MessageSquareText className="h-4 w-4" />
       </Button>
+      <div className="ml-1 flex items-center gap-1 rounded-full border bg-muted/40 px-1.5 py-1">
+        {ANNOTATION_COLORS.map((color) => (
+          <button
+            key={color.value}
+            type="button"
+            className="size-3.5 rounded-full border border-black/15 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            style={{
+              backgroundColor: color.swatch,
+              boxShadow: annotationColor === color.value ? '0 0 0 2px var(--background), 0 0 0 3px var(--foreground)' : undefined,
+            }}
+            title={`${color.label} annotations`}
+            aria-label={`${color.label} annotations`}
+            aria-pressed={annotationColor === color.value}
+            onClick={() => onAnnotationColorChange(color.value)}
+          />
+        ))}
+      </div>
       <div className="flex-1" />
       <Button
         variant="ghost"

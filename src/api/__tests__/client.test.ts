@@ -104,7 +104,7 @@ describe('createZoteroClient', () => {
     expect(result).toEqual(mockAnnotations)
   })
 
-  it('creates and deletes PDF annotations', async () => {
+  it('creates, updates, and deletes PDF annotations', async () => {
     const annotation = {
       itemKey: 'XYZ',
       pageNumber: 1,
@@ -119,11 +119,16 @@ describe('createZoteroClient', () => {
       })
       .mockResolvedValueOnce({
         ok: true,
+        json: () => Promise.resolve({ ...annotation, id: 'annotation-1', color: 'blue', createdAt: '2026-08-29' }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
         json: () => Promise.resolve({ deleted: true }),
       })
 
     const client = createZoteroClient({ apiBase: '/api', userId: '12345' })
     await client.createAnnotation(annotation)
+    await client.updateAnnotation('annotation-1', { color: 'blue' })
     await client.deleteAnnotation('annotation-1')
 
     expect(global.fetch).toHaveBeenNthCalledWith(
@@ -133,6 +138,11 @@ describe('createZoteroClient', () => {
     )
     expect(global.fetch).toHaveBeenNthCalledWith(
       2,
+      '/annotations/annotation-1',
+      expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ color: 'blue' }) }),
+    )
+    expect(global.fetch).toHaveBeenNthCalledWith(
+      3,
       '/annotations/annotation-1',
       expect.objectContaining({ method: 'DELETE' }),
     )

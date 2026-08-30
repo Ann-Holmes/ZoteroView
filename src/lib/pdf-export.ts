@@ -2,37 +2,74 @@ import { zip } from 'fflate'
 import type { QueryClient } from '@tanstack/react-query'
 import type { ZoteroClient } from '@/api/client'
 import type { ZoteroItem } from '@/api/types'
+import { getYear } from '@/lib/format'
 
 interface PdfExportProgress {
   completed: number
   total: number
 }
 
-function sanitizeFilename(value: string) {
-  return [...value]
+// Leave room for the extraction directory under the legacy Windows MAX_PATH limit.
+const WINDOWS_SAFE_FILENAME_LIMIT = 180
+
+export function sanitizeFilename(value: string) {
+  return [...value.normalize('NFC')]
     .map((character) => character.charCodeAt(0) < 32 ? '_' : character)
     .join('')
     .replace(/[<>:"/\\|?*]/g, '_')
+    .replace(/\s+/g, ' ')
     .replace(/[. ]+$/g, '')
     .trim()
-    .slice(0, 160) || 'document'
+    || 'document'
 }
 
-function uniqueFilename(filename: string, usedNames: Set<string>) {
-  if (!usedNames.has(filename)) {
-    usedNames.add(filename)
+function truncateUtf16(value: string, maxLength: number) {
+  let result = ''
+  for (const character of value) {
+    if (result.length + character.length > maxLength) break
+    result += character
+  }
+  return result.replace(/[. ]+$/g, '')
+}
+
+function windowsNameKey(filename: string) {
+  return filename.toLocaleLowerCase('en-US')
+}
+
+function fitPdfFilename(stem: string, suffix = '') {
+  const extension = '.pdf'
+  const available = WINDOWS_SAFE_FILENAME_LIMIT - extension.length - suffix.length
+  return `${truncateUtf16(stem, available)}${suffix}${extension}`
+}
+
+function uniqueFilename(stem: string, usedNames: Set<string>) {
+  let filename = fitPdfFilename(stem)
+  if (!usedNames.has(windowsNameKey(filename))) {
+    usedNames.add(windowsNameKey(filename))
     return filename
   }
-  const extensionIndex = filename.toLowerCase().lastIndexOf('.pdf')
-  const stem = extensionIndex === -1 ? filename : filename.slice(0, extensionIndex)
   let counter = 2
-  let candidate = `${stem} (${counter}).pdf`
-  while (usedNames.has(candidate)) {
+  filename = fitPdfFilename(stem, ` (${counter})`)
+  while (usedNames.has(windowsNameKey(filename))) {
     counter += 1
-    candidate = `${stem} (${counter}).pdf`
+    filename = fitPdfFilename(stem, ` (${counter})`)
   }
-  usedNames.add(candidate)
-  return candidate
+  usedNames.add(windowsNameKey(filename))
+  return filename
+}
+
+function firstAuthorForFilename(item: ZoteroItem) {
+  const creators = item.data.creators
+  const creator = creators?.find(({ creatorType }) => creatorType === 'author') || creators?.[0]
+  if (!creator) return 'unknown-author'
+  return sanitizeFilename(creator.lastName || creator.name || creator.firstName || 'unknown-author')
+}
+
+export function createPdfArchiveFilename(item: ZoteroItem) {
+  const year = sanitizeFilename(getYear(item) || 'unknown-year')
+  const author = firstAuthorForFilename(item)
+  const title = sanitizeFilename(item.data.title || 'Untitled')
+  return fitPdfFilename(`${year}_${author}_${title}`)
 }
 
 function createZip(files: Record<string, Uint8Array>): Promise<Uint8Array> {
@@ -59,7 +96,8 @@ export async function downloadPdf(
   filename: string,
 ) {
   const buffer = await client.getPdfFile(attachmentKey)
-  saveBlob(new Blob([buffer], { type: 'application/pdf' }), sanitizeFilename(filename))
+  const safeStem = sanitizeFilename(filename).replace(/\.pdf$/i, '')
+  saveBlob(new Blob([buffer], { type: 'application/pdf' }), fitPdfFilename(safeStem))
 }
 
 export async function exportPdfArchive(
@@ -92,10 +130,8 @@ export async function exportPdfArchive(
   onProgress?.({ completed: 0, total: attachments.length })
 
   for (const [index, { attachment, parent }] of attachments.entries()) {
-    const sourceName = String(attachment.data.filename || attachment.data.title || 'attachment.pdf')
-    const pdfName = sourceName.toLowerCase().endsWith('.pdf') ? sourceName : `${sourceName}.pdf`
-    const parentTitle = sanitizeFilename(parent.data.title || 'Untitled')
-    const filename = uniqueFilename(`${parentTitle} - ${sanitizeFilename(pdfName)}`, usedNames)
+    const preferredName = createPdfArchiveFilename(parent)
+    const filename = uniqueFilename(preferredName.slice(0, -4), usedNames)
     const buffer = await client.getPdfFile(attachment.key)
     archiveFiles[filename] = new Uint8Array(buffer)
     onProgress?.({ completed: index + 1, total: attachments.length })

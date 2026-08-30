@@ -18,6 +18,7 @@ interface StoredAnnotation {
   itemKey: string
   pageNumber: number
   type: 'highlight' | 'underline' | 'comment'
+  color?: 'yellow' | 'red' | 'green' | 'blue' | 'purple'
   rects: StoredRect[]
   selectedText: string
   comment?: string
@@ -40,6 +41,7 @@ const MAX_STORE_BYTES = 25 * 1024 * 1024
 const MAX_ANNOTATIONS = 25_000
 const MAX_ITEM_ANNOTATIONS = 2_000
 const MAX_RECTS = 100
+const ANNOTATION_COLORS = new Set(['yellow', 'red', 'green', 'blue', 'purple'])
 
 function sendJson(res: ServerResponse, status: number, value: unknown) {
   res.statusCode = status
@@ -91,6 +93,7 @@ export function validateNewAnnotation(value: unknown): Omit<StoredAnnotation, 'i
   const rects = annotation.rects
   const selectedText = annotation.selectedText
   const comment = annotation.comment
+  const color = annotation.color
 
   if (typeof annotation.itemKey !== 'string' || !isZoteroItemKey(annotation.itemKey)) {
     throw new HttpError(400, 'Invalid item key')
@@ -118,6 +121,9 @@ export function validateNewAnnotation(value: unknown): Omit<StoredAnnotation, 'i
   if (comment !== undefined && (typeof comment !== 'string' || comment.length > 10_000)) {
     throw new HttpError(400, 'Comment is too long')
   }
+  if (color !== undefined && (typeof color !== 'string' || !ANNOTATION_COLORS.has(color))) {
+    throw new HttpError(400, 'Invalid annotation color')
+  }
 
   return {
     itemKey: annotation.itemKey,
@@ -125,8 +131,29 @@ export function validateNewAnnotation(value: unknown): Omit<StoredAnnotation, 'i
     type,
     rects,
     selectedText,
+    color: (color || (type === 'comment' ? 'blue' : 'yellow')) as StoredAnnotation['color'],
     ...(comment === undefined ? {} : { comment }),
   }
+}
+
+export function validateAnnotationUpdate(value: unknown) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new HttpError(400, 'Invalid annotation update')
+  }
+  const update = value as Record<string, unknown>
+  if (Object.keys(update).some((key) => key !== 'comment' && key !== 'color')) {
+    throw new HttpError(400, 'Invalid annotation update')
+  }
+  if (update.comment !== undefined && (typeof update.comment !== 'string' || update.comment.length > 10_000)) {
+    throw new HttpError(400, 'Comment is too long')
+  }
+  if (update.color !== undefined && (typeof update.color !== 'string' || !ANNOTATION_COLORS.has(update.color))) {
+    throw new HttpError(400, 'Invalid annotation color')
+  }
+  if (update.comment === undefined && update.color === undefined) {
+    throw new HttpError(400, 'Annotation update is empty')
+  }
+  return update as Pick<StoredAnnotation, 'comment' | 'color'>
 }
 
 function requireExpectedOrigin(req: IncomingMessage, expectedOrigin: string | null) {
@@ -219,6 +246,26 @@ export function createAnnotationService(config: ServerConfig) {
       }
 
       const deleteMatch = url.pathname.match(/^\/annotations\/([0-9a-f-]{36})$/i)
+      if (req.method === 'PATCH' && deleteMatch) {
+        requireExpectedOrigin(req, context.expectedOrigin)
+        const update = validateAnnotationUpdate(await readJsonBody(req))
+        const annotation = await mutateStore((store) => {
+          const existing = store.annotations.find(({ id }) => id === deleteMatch[1])
+          if (!existing) throw new HttpError(404, 'Annotation not found')
+          if (existing.author && existing.author !== context.author) {
+            throw new HttpError(403, 'Only the annotation author can edit it')
+          }
+          if (existing.type === 'comment' && update.comment !== undefined && !update.comment.trim()) {
+            throw new HttpError(400, 'A comment is required')
+          }
+          if (update.comment !== undefined) existing.comment = update.comment
+          if (update.color !== undefined) existing.color = update.color
+          return existing
+        })
+        sendJson(res, 200, annotation)
+        return true
+      }
+
       if (req.method === 'DELETE' && deleteMatch) {
         requireExpectedOrigin(req, context.expectedOrigin)
         const deleted = await mutateStore((store) => {
@@ -235,7 +282,7 @@ export function createAnnotationService(config: ServerConfig) {
         return true
       }
 
-      res.setHeader('Allow', 'GET, POST, DELETE')
+      res.setHeader('Allow', 'GET, POST, PATCH, DELETE')
       throw new HttpError(405, 'Method not allowed')
     } catch (error) {
       sendError(res, error)

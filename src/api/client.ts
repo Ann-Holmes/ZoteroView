@@ -1,6 +1,7 @@
 import type {
   NewPdfAnnotation,
   PdfAnnotation,
+  UpdatePdfAnnotation,
   ZoteroCollection,
   ZoteroConfig,
   ZoteroItem,
@@ -87,6 +88,16 @@ export function createZoteroClient(config: ZoteroConfig) {
     async deleteAnnotation(annotationId: string): Promise<{ deleted: boolean }> {
       return annotationFetch<{ deleted: boolean }>(`/${encodeURIComponent(annotationId)}`, {
         method: 'DELETE',
+      })
+    },
+
+    async updateAnnotation(
+      annotationId: string,
+      update: UpdatePdfAnnotation,
+    ): Promise<PdfAnnotation> {
+      return annotationFetch<PdfAnnotation>(`/${encodeURIComponent(annotationId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(update),
       })
     },
 

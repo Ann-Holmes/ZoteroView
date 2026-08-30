@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useZoteroClient } from '@/context/ZoteroContext'
-import type { NewPdfAnnotation } from '@/api/types'
+import type { NewPdfAnnotation, UpdatePdfAnnotation } from '@/api/types'
 
 export function usePdfAnnotations(itemKey: string | undefined) {
   const client = useZoteroClient()
@@ -23,11 +23,18 @@ export function usePdfAnnotations(itemKey: string | undefined) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey }),
   })
 
+  const updateMutation = useMutation({
+    mutationFn: ({ annotationId, update }: { annotationId: string; update: UpdatePdfAnnotation }) =>
+      client.updateAnnotation(annotationId, update),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey }),
+  })
+
   return {
     annotations: query.data ?? [],
     isLoading: query.isLoading,
-    error: query.error || createMutation.error || deleteMutation.error,
+    error: query.error || createMutation.error || updateMutation.error || deleteMutation.error,
     createAnnotation: createMutation.mutateAsync,
+    updateAnnotation: updateMutation.mutateAsync,
     deleteAnnotation: deleteMutation.mutateAsync,
   }
 }

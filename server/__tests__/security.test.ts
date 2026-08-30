@@ -4,7 +4,7 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { isAllowedZoteroApiUrl, redactLocalFilePaths } from '../api.js'
-import { validateNewAnnotation } from '../annotations.js'
+import { validateAnnotationUpdate, validateNewAnnotation } from '../annotations.js'
 import type { ServerConfig } from '../config.js'
 import { HttpError } from '../http-error.js'
 import { resolvePdfAttachment } from '../zotero.js'
@@ -126,7 +126,7 @@ describe('annotation validation', () => {
   }
 
   it('accepts bounded normalized rectangles', () => {
-    expect(validateNewAnnotation(validAnnotation)).toEqual(validAnnotation)
+    expect(validateNewAnnotation(validAnnotation)).toEqual({ ...validAnnotation, color: 'yellow' })
   })
 
   it('rejects out-of-page rectangles and empty comments', () => {
@@ -139,5 +139,16 @@ describe('annotation validation', () => {
       type: 'comment',
       comment: ' ',
     })).toThrow(HttpError)
+    expect(() => validateNewAnnotation({
+      ...validAnnotation,
+      color: 'orange',
+    })).toThrow(HttpError)
+  })
+
+  it('allows only comment and color updates', () => {
+    expect(validateAnnotationUpdate({ comment: 'A note', color: 'blue' }))
+      .toEqual({ comment: 'A note', color: 'blue' })
+    expect(() => validateAnnotationUpdate({})).toThrow(HttpError)
+    expect(() => validateAnnotationUpdate({ pageNumber: 2 })).toThrow(HttpError)
   })
 })

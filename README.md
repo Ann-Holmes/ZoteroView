@@ -30,10 +30,10 @@ Open http://localhost:5173 in your browser.
 
 - **Collection tree** — mirrors Zotero's folder hierarchy
 - **Item table** — configurable columns, click to view details, double-click to open PDF
-- **Batch PDF export** — select multiple items and download their PDF attachments as one ZIP archive
+- **Batch PDF export** — download selected PDFs as a ZIP with Windows-safe `year_author_title.pdf` names
 - **Detail panel** — full metadata display with collapsible abstract
 - **PDF viewer** — single page and continuous scroll modes, outline and thumbnail sidebar, keyboard shortcuts, resizable sidebar
-- **PDF annotations** — highlight, underline, and comment on selected text with server-side persistence
+- **PDF annotations** — Zotero-like selection palette, sticky tools, colors, editable notes, and server-side persistence
 
 ## Keyboard Shortcuts (PDF Viewer)
 

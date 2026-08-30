@@ -62,6 +62,7 @@ export interface ZoteroConfig {
 }
 
 export type PdfAnnotationType = 'highlight' | 'underline' | 'comment'
+export type PdfAnnotationColor = 'yellow' | 'red' | 'green' | 'blue' | 'purple'
 
 export interface PdfAnnotationRect {
   x: number
@@ -75,6 +76,7 @@ export interface PdfAnnotation {
   itemKey: string
   pageNumber: number
   type: PdfAnnotationType
+  color?: PdfAnnotationColor
   rects: PdfAnnotationRect[]
   selectedText: string
   comment?: string
@@ -82,4 +84,5 @@ export interface PdfAnnotation {
   createdAt: string
 }
 
-export type NewPdfAnnotation = Omit<PdfAnnotation, 'id' | 'createdAt'>
+export type NewPdfAnnotation = Omit<PdfAnnotation, 'id' | 'createdAt' | 'author'>
+export type UpdatePdfAnnotation = Pick<PdfAnnotation, 'color' | 'comment'>

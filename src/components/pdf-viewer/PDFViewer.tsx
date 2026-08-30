@@ -5,11 +5,12 @@ import { useQuery } from '@tanstack/react-query'
 import { PDFToolbar } from './PDFToolbar'
 import type { ViewMode } from './PDFToolbar'
 import { PDFSidebar } from './PDFSidebar'
+import type { PDFSidebarTab } from './PDFSidebar'
 import { PDFPage } from './PDFPage'
 import { usePdfAnnotations } from './use-pdf-annotations'
 import { useZoteroClient } from '@/context/ZoteroContext'
 import { downloadPdf } from '@/lib/pdf-export'
-import type { PdfAnnotationType } from '@/api/types'
+import type { PdfAnnotation, PdfAnnotationColor, PdfAnnotationType } from '@/api/types'
 import 'react-pdf/dist/Page/AnnotationLayer.css'
 import 'react-pdf/dist/Page/TextLayer.css'
 
@@ -33,6 +34,9 @@ export function PDFViewer() {
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [viewMode, setViewMode] = useState<ViewMode>('scroll')
   const [annotationTool, setAnnotationTool] = useState<PdfAnnotationType | null>(null)
+  const [annotationColor, setAnnotationColor] = useState<PdfAnnotationColor>('yellow')
+  const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null)
+  const [sidebarTab, setSidebarTab] = useState<PDFSidebarTab>('outline')
   const [isDownloading, setIsDownloading] = useState(false)
   const [downloadError, setDownloadError] = useState<string | null>(null)
   const [sidebarWidth, setSidebarWidth] = useState(() => {
@@ -47,6 +51,7 @@ export function PDFViewer() {
     annotations,
     error: annotationError,
     createAnnotation,
+    updateAnnotation,
     deleteAnnotation,
   } = usePdfAnnotations(itemKey)
 
@@ -129,6 +134,19 @@ export function PDFViewer() {
       const el = pageRefs.current.get(page)
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
+  }
+
+  function handleAnnotationCreated(annotation: PdfAnnotation) {
+    setSelectedAnnotationId(annotation.id)
+    setSidebarOpen(true)
+    setSidebarTab('annotations')
+  }
+
+  function handleSelectAnnotation(annotation: PdfAnnotation) {
+    setSelectedAnnotationId(annotation.id)
+    setSidebarOpen(true)
+    setSidebarTab('annotations')
+    handlePageChange(annotation.pageNumber)
   }
 
   // Sidebar resize
@@ -228,12 +246,16 @@ export function PDFViewer() {
         onViewModeChange={setViewMode}
         annotationTool={annotationTool}
         onAnnotationToolChange={setAnnotationTool}
+        annotationColor={annotationColor}
+        onAnnotationColorChange={setAnnotationColor}
         onDownload={() => void handleDownload()}
         isDownloading={isDownloading}
       />
       {(annotationError || downloadError) && (
         <div className="border-b border-destructive/20 bg-destructive/10 px-3 py-1 text-xs text-destructive">
-          {downloadError || 'Annotations could not be loaded or saved'}
+          {downloadError || (annotationError instanceof Error
+            ? annotationError.message
+            : 'Annotations could not be loaded or saved')}
         </div>
       )}
       <div className="flex flex-1 overflow-hidden min-h-0">
@@ -244,8 +266,16 @@ export function PDFViewer() {
               currentPage={currentPage}
               onPageChange={handlePageChange}
               width={sidebarWidth}
+              activeTab={sidebarTab}
+              onTabChange={setSidebarTab}
               annotations={annotations}
-              onDeleteAnnotation={(annotationId) => void deleteAnnotation(annotationId)}
+              selectedAnnotationId={selectedAnnotationId}
+              onSelectAnnotation={handleSelectAnnotation}
+              onUpdateAnnotation={(annotationId, update) => updateAnnotation({ annotationId, update })}
+              onDeleteAnnotation={(annotationId) => {
+                if (selectedAnnotationId === annotationId) setSelectedAnnotationId(null)
+                void deleteAnnotation(annotationId).catch(() => undefined)
+              }}
             />
             <div
               className="w-1 cursor-col-resize hover:bg-primary/20 active:bg-primary/30 flex-shrink-0"
@@ -273,8 +303,12 @@ export function PDFViewer() {
                       pageNumber={pageNum}
                       scale={scale}
                       tool={annotationTool}
+                      color={annotationColor}
                       annotations={annotations}
+                      selectedAnnotationId={selectedAnnotationId}
                       onCreateAnnotation={createAnnotation}
+                      onAnnotationCreated={handleAnnotationCreated}
+                      onSelectAnnotation={handleSelectAnnotation}
                     />
                   </div>
                 ))}
@@ -289,8 +323,12 @@ export function PDFViewer() {
                 pageNumber={currentPage}
                 scale={scale}
                 tool={annotationTool}
+                color={annotationColor}
                 annotations={annotations}
+                selectedAnnotationId={selectedAnnotationId}
                 onCreateAnnotation={createAnnotation}
+                onAnnotationCreated={handleAnnotationCreated}
+                onSelectAnnotation={handleSelectAnnotation}
               />
             </Document>
           </div>
