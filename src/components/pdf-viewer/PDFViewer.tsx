@@ -45,6 +45,7 @@ export function PDFViewer() {
   })
 
   const scrollContainerRef = useRef<HTMLDivElement>(null)
+  const viewerRef = useRef<HTMLDivElement>(null)
   const pageRefs = useRef<Map<number, HTMLDivElement>>(new Map())
   const isResizing = useRef(false)
   const {
@@ -176,21 +177,28 @@ export function PDFViewer() {
     window.addEventListener('mouseup', onMouseUp)
   }
 
-  // Touchpad pinch-to-zoom (ctrl+wheel) — use capture phase to beat browser default
+  // Keep browser zoom gestures inside the PDF surface and apply them to the document.
   useEffect(() => {
     function handleWheel(e: WheelEvent) {
-      if (e.ctrlKey || e.metaKey) {
-        e.preventDefault()
-        const delta = -e.deltaY * 0.005
-        setScale((s) => Math.min(3, Math.max(0.3, s + delta)))
-      }
+      if (!e.ctrlKey && !e.metaKey) return
+      if (!(e.target instanceof Element) || !e.target.closest('[data-pdf-zoom-surface]')) return
+
+      e.preventDefault()
+      const pixelDelta = e.deltaMode === WheelEvent.DOM_DELTA_LINE
+        ? e.deltaY * 16
+        : e.deltaMode === WheelEvent.DOM_DELTA_PAGE
+          ? e.deltaY * 100
+          : e.deltaY
+      const boundedDelta = Math.max(-100, Math.min(100, pixelDelta))
+      const zoomFactor = Math.exp(-boundedDelta * 0.002)
+      setScale((current) => Math.min(3, Math.max(0.3, current * zoomFactor)))
     }
-    // Attach to the outermost viewer container to catch all wheel events
-    const el = scrollContainerRef.current?.closest('.flex.flex-col.h-full')
+
+    const el = viewerRef.current
     if (!el) return
-    el.addEventListener('wheel', handleWheel as EventListener, { passive: false, capture: true })
-    return () => el.removeEventListener('wheel', handleWheel as EventListener, { capture: true })
-  }, [])
+    el.addEventListener('wheel', handleWheel, { passive: false, capture: true })
+    return () => el.removeEventListener('wheel', handleWheel, { capture: true })
+  }, [pdfFileUrl])
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -231,7 +239,7 @@ export function PDFViewer() {
   if (!pdfFileUrl) return <div className="flex items-center justify-center h-full text-muted-foreground">No PDF attachment found</div>
 
   return (
-    <div className="flex flex-col h-full">
+    <div ref={viewerRef} className="flex flex-col h-full">
       <PDFToolbar
         currentPage={currentPage}
         numPages={numPages}
@@ -286,6 +294,7 @@ export function PDFViewer() {
         {viewMode === 'scroll' ? (
           <div
             ref={scrollContainerRef}
+            data-pdf-zoom-surface
             className="flex-1 overflow-y-auto"
             onScroll={handleScroll}
           >
@@ -316,7 +325,7 @@ export function PDFViewer() {
             </div>
           </div>
         ) : (
-          <div className="flex-1 overflow-auto flex items-center justify-center p-4 bg-muted/30">
+          <div data-pdf-zoom-surface className="flex-1 overflow-auto flex items-center justify-center p-4 bg-muted/30">
             <Document file={pdfFileUrl} onLoadSuccess={({ numPages }) => setNumPages(numPages)}>
               <PDFPage
                 itemKey={itemKey!}
